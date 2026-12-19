@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6b1d2d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>UPSC 2027 Command Centre</title>
+<meta name="claude:search" content="A personal UPSC Civil Services 2027 preparation tracker with a countdown to Prelims, a daily planner, a spaced revision scheduler and subject trackers for General Studies and Anthropology optional. Prelims and Mains progress are tracked separately. Works on phones, saves in the browser, and has JSON backup. Burgundy, beige and gold theme with light and dark modes.">
+<style>
+:root{--bg:#f3e9d8;--card:#fbf5ea;--ink:#2b1418;--mute:#7b6a63;--bur:#6b1d2d;--gold:#a98536;--line:#e2d3b8;--ok:#4d7a52;--warn:#b5472f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1014;--card:#2a1a1f;--ink:#f1e6d4;--mute:#b4a399;--bur:#d98c9b;--gold:#d3b062;--line:#43303a;--ok:#7fb286;--warn:#e58a72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1014;--card:#2a1a1f;--ink:#f1e6d4;--mute:#b4a399;--bur:#d98c9b;--gold:#d3b062;--line:#43303a;--ok:#7fb286;--warn:#e58a72;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif;padding-bottom:84px}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0;color:var(--bur)}h2{font-size:1.1rem;margin:0 0 8px;color:var(--bur)}
+.sub{color:var(--mute);font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:2.4rem;line-height:1;color:var(--bur)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--gold);transition:width .5s}
+.bar.b i{background:var(--bur)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+input[type=range]{padding:0;width:100%;accent-color:var(--bur)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--bur)}
+input[type=number]{width:72px}
+button{cursor:pointer;background:var(--bur);color:var(--card);border-color:var(--bur);transition:transform .15s}button:active{transform:scale(.97)}
+button.g{background:transparent;color:var(--bur)}button.x{background:transparent;color:var(--warn);border-color:var(--warn)}
+textarea{width:100%;min-height:110px;font:12px monospace}
+.t{padding:10px 0;border-top:1px solid var(--line)}.t:first-of-type{border-top:0}.done .tt{text-decoration:line-through;color:var(--mute)}
+.tag{font-size:.72rem;padding:1px 8px;border-radius:10px;border:1px solid var(--gold);color:var(--gold)}.tag.m{border-color:var(--bur);color:var(--bur)}
+.warn{color:var(--warn)}nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--mute);padding:14px 1px;font-size:.74rem}nav button.on{color:var(--bur);box-shadow:inset 0 3px var(--gold)}
+details>summary{cursor:pointer;list-style:none}label{display:block;font-size:.8rem;color:var(--mute)}
+.ch2{display:flex;gap:4px;font-size:.7rem;color:var(--mute);text-align:center}.ch2 span{flex:1}
+.ch{display:flex;gap:4px;align-items:flex-end;height:80px}.ch i{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const K="upsc27",$=s=>document.querySelector(s);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),T=()=>iso(new Date());
+const add=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((new Date(a+"T00:00:00")-new Date(b+"T00:00:00"))/864e5);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const GS=["Polity","Modern History","Ancient and Medieval History","World History","Geography","Economy","Environment","Science and Technology","Art and Culture","Governance","International Relations","Society","Social Justice","Internal Security","Disaster Management","Ethics"];
+const EXTRA=["Current Affairs","CSAT","Practice","Test","Answer Writing","Revision"],ST=["First","Second","Third","Final"];
+const LOW=[["Current Affairs","PIB","15 minutes of PIB notes",15],["Practice","PYQ MCQs","Solve 10 PYQ MCQs",20],["Revision","Revision card","Revise one due item",15]];
+let S,V="home",OPEN={},id=()=>Math.random().toString(36).slice(2,9);
+function seed(){const t=T(),done=["Polity","Environment","World History","Disaster Management"];
+ const subs=GS.map(n=>({n,g:"GS",p:0,m:done.includes(n)?100:0,q:0,nt:done.includes(n)?100:0,rv:0,c:done.includes(n)?3:0}))
+  .concat(["Anthropology Paper I","Anthropology Paper II"].map(n=>({n,g:"OPT",p:0,m:0,q:0,nt:0,rv:0,c:0})));
+ const mk=(sub,topic,obj,kind,plan,pri)=>({id:id(),date:t,sub,topic,obj,kind,plan,act:0,done:false,pri,note:""});
+ return{prelims:"2027-05-23",mains:"2027-08-20",low:false,pyq:[],mocks:[],ans:[],syl:[],th:[],cs:[],dg:[],mt:[],ex:[],iv:[2,7,21,45],subs,rlog:[],
+  tasks:[mk("Anthropology Paper I","Notes","Finish one micro-topic of 1.8 and note 3 examples","M",45,1),mk("Current Affairs","PIB December","December PIB notes","P",30,2),mk("Economy","Inflation basics","Read basics, then solve 10 PYQs","P",45,1)],
+  revs:["Environment","Polity","World History"].map(s=>({id:id(),s,t:"Full subject",st:0,due:t,done:false}))}}
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){}FRESH=!S||!S.subs;if(FRESH)S=seed();fix();S.born=S.born||T()}
+let FRESH=false,RDY=false,SNAPS=[];const SOK={ls:true,idb:true,persist:null};
+const kv=(m,k,v)=>new Promise((res,rej)=>{try{const r=indexedDB.open("upsc27",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onerror=()=>rej(r.error);r.onsuccess=()=>{const t=r.result.transaction("kv",m==="get"||m==="keys"?"readonly":"readwrite"),s=t.objectStore("kv"),q=m==="get"?s.get(k):m==="keys"?s.getAllKeys():m==="del"?s.delete(k):s.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}}catch(e){rej(e)}});
+const fix=()=>["pyq","mocks","ans","syl","th","cs","dg","mt","ex"].forEach(k=>S[k]=S[k]||[]);
+const snaps=()=>kv("keys").then(ks=>{SNAPS=(ks||[]).filter(k=>String(k).startsWith("snap:")).sort();SNAPS.slice(0,-7).forEach(k=>kv("del",k))});
+function save0(){const snap=RDY&&S.sd!==T();if(snap)S.sd=T();S.ts=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(K,j)}catch(e){SOK.ls=false}
+ if(RDY){kv("put","state",j).catch(()=>SOK.idb=false);if(snap)kv("put","snap:"+T(),j).then(snaps).catch(()=>{})}}
+let LASTC="",CTS=0,CTRACK=false,CS={st:"off"},CLOUD=null,LAST={},PUSHT=null,PUSHING=false;
+const cstr=()=>JSON.stringify(S,(k,v)=>k==="ts"||k==="sd"?undefined:v);
+function trackC(){if(!CTRACK)return;const c=cstr();if(c!==LASTC){LASTC=c;CTS=Date.now();try{localStorage.setItem(K+"_cts",CTS)}catch(e){}}}
+function save(){save0();trackC();schedPush();gdSched();asSched()}
+const cloudTxt=()=>CS.st==="on"?"Cloud saved "+new Date(CS.t).toTimeString().slice(0,5):CS.st==="connecting"?"Connecting to cloud":CS.st==="error"?"Cloud problem: "+CS.m:"";
+function setCS(st,m){CS={st,t:Date.now(),m};const c=cloudTxt(),a=$("#cs"),b=$("#msg4");if(a){const hh=hdrTxt();a.textContent=hh?" \u00b7 "+hh:""}if(b)b.textContent=c||"Not connected"}
+const CH=150000,slp=ms=>new Promise(r=>setTimeout(r,ms));
+function pack(){const d={},keys={};for(const k in S){const v=S[k],js=JSON.stringify(v)??"null";if(Array.isArray(v)&&js.length>CH){let cur=[],len=2,n=0;const fl=()=>{d[k+"_"+n++]=JSON.stringify(cur);cur=[];len=2};for(const it of v){const l=JSON.stringify(it).length+1;if(len+l>CH&&cur.length)fl();cur.push(it);len+=l}if(cur.length)fl();keys[k]=n}else{d[k+"_0"]=js;keys[k]=1}}return{d,keys}}
+async function pushAll(){if(!CLOUD||!CLOUD.ready)return;if(PUSHING){schedPush();return}PUSHING=true;try{const{d,keys}=pack();for(const id in d)if(LAST[id]!==d[id]){await CLOUD.db.doc(CLOUD.base+id).set({v:d[id]});LAST[id]=d[id]}await CLOUD.db.doc(CLOUD.base+"meta").set({ts:CTS,keys});setCS("on")}catch(e){setCS("error",(e&&e.code)||"unknown")}PUSHING=false}
+function schedPush(){if(CLOUD&&CLOUD.ready){clearTimeout(PUSHT);PUSHT=setTimeout(pushAll,3000)}}
+async function fresh(ref){let s=await ref.get();if(s.metadata&&s.metadata.fromCache){await slp(1500);s=await ref.get();if(s.metadata&&s.metadata.fromCache)return null}return s}
+async function cloudInit(){try{if(!window.claude||!claude.use)return;setCS("connecting");const db=await claude.use("db"),u=await claude.use("user");if(!db||!u){setCS("off");return}try{ACC.name=await u.name()||""}catch(e){}const av=$("#av");if(av)av.textContent=ini();const base="data/users/"+await u.id()+"/lists/app/",ms=await fresh(db.doc(base+"meta"));if(!ms){setCS("error","offline");return}
+ CLOUD={db,base,ready:false};
+ if(!ms.exists){CLOUD.ready=true;await pushAll();return}
+ const m=ms.data();
+ if(FRESH||(m.ts||0)>CTS){const Rm={};await Promise.all(Object.keys(m.keys).map(async k=>{const n=m.keys[k],parts=await Promise.all([...Array(n)].map(async(_,i)=>{const s=await fresh(db.doc(base+k+"_"+i));if(!s||!s.exists)throw{code:"missing data"};LAST[k+"_"+i]=s.data().v;return JSON.parse(s.data().v)}));Rm[k]=n>1?[].concat(...parts):parts[0]}));
+  if(!Rm.subs)throw{code:"bad data"};try{localStorage.setItem(K+"_prev",localStorage.getItem(K)||"")}catch(e){}S=Rm;fix();LASTC=cstr();CTS=m.ts||0;try{localStorage.setItem(K+"_cts",CTS)}catch(e){}CLOUD.ready=true;render();setCS("on");return}
+ CLOUD.ready=true;if((m.ts||0)<CTS)await pushAll();else setCS("on")}catch(e){setCS("error",(e&&e.code)||"unknown")}}
+function boot(){try{navigator.storage.persist().then(p=>SOK.persist=p)}catch(e){}
+ return kv("get","state").then(j=>{if(j){const o=JSON.parse(j);if(o&&o.subs&&(FRESH||(o.ts||0)>(S.ts||0))){S=o;fix();render()}}RDY=true;save();return snaps()}).catch(()=>{RDY=true;SOK.idb=false})}
+const nudges=()=>{const t=T(),c=S.tasks.filter(x=>x.date<t&&!x.done&&!x.low).length,old=S.lb?diff(t,S.lb)>=7:diff(t,S.born||t)>=3;return(c?`<div class="card row sp"><span>${c} unfinished from earlier days</span><button data-a="carry">Move to today</button></div>`:"")+(old?`<div class="card row sp"><span class="sub">Backup last copied: ${S.lb||"never"}</span><button class="g" data-a="go" data-i="more">Open More</button></div>`:"")};
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+const bar=(l,v,c="")=>`<div class="row sp"><span>${l}</span><b>${v}%</b></div><div class="bar ${c}"><i style="width:${v}%"></i></div>`;
+const tasksToday=()=>S.tasks.filter(t=>t.date===T()&&(S.low?t.low:!t.low));
+function weekScore(){const t=T(),f=add(t,-6);
+ const w=S.tasks.filter(x=>x.date>=f&&x.date<=t&&(S.low&&x.date===t?x.low:!x.low||x.done));
+ const tr=w.length?w.filter(x=>x.done).length/w.length:null;
+ const rl=S.rlog.filter(r=>r.d>=f),od=S.revs.filter(r=>!r.done&&r.due<t).length;
+ const rr=rl.length+od?rl.filter(r=>r.ok).length/(rl.length+od):null;
+ if(tr===null&&rr===null)return null;
+ if(rr===null)return Math.round(tr*100);if(tr===null)return Math.round(rr*100);return Math.round((tr*.6+rr*.4)*100)}
+function ready(k){const g=S.subs.filter(s=>s.g==="GS");return avg(g.map(s=>.6*s[k]+.4*s.c*20))}
+function home(){const t=T(),tt=tasksToday(),pl=tt.reduce((a,x)=>a+x.plan,0),ac=tt.reduce((a,x)=>a+(+x.act||0),0);
+ const top=tt.filter(x=>!x.done).sort((a,b)=>a.pri-b.pri).slice(0,3),gs=S.subs.filter(s=>s.g==="GS"),op=S.subs.filter(s=>s.g==="OPT");
+ const act=S.revs.filter(r=>!r.done),od=act.filter(r=>r.due<t).length,dt=act.filter(r=>r.due===t).length,ws=weekScore();
+ const dl=[["Prelims notification","2027-01-13"],["Last date to apply","2027-02-02"],["Prelims","S.prelims"],["Mains begins","S.mains"]].map(([n,d])=>[n,d.startsWith("S.")?S[d.slice(2)]:d]).filter(x=>x[1]>=t);
+ return timerCard()+banner()+nudges()+`<div class="card"><div class="row sp"><div><div class="sub">Days to Prelims · ${esc(S.prelims)}</div><div class="big">${Math.max(0,diff(S.prelims,t))}</div></div><div><div class="sub">Days to Mains</div><div class="big">${Math.max(0,diff(S.mains,t))}</div></div></div></div>
+ <div class="card"><h2>Today’s three</h2>${top.length?top.map(x=>`<div class="t row"><input type="checkbox" data-a="tg" data-i="${x.id}"><span><b>${esc(x.sub)}</b> ${esc(x.topic)}<br><span class="sub">${esc(x.obj)} · ${x.plan} min</span></span><button class="g" data-a="st" data-i="${x.id}">Start</button></div>`).join("")+`<p class="sub">Start the first one for just 10 minutes. Momentum does the rest.</p>`:`<p class="sub">Nothing pending. Add a task in Plan, or enjoy a clear day.</p>`}</div>
+ ${phaseCard()}<div class="card"><h2>Hours today</h2><p class="sub">Daily target ${pf().hrs} h. Stretch day ${pf().stretch} h.</p>${bar(`Actual ${(ac/60).toFixed(1)}h of ${(pl/60).toFixed(1)}h planned`,pl?Math.min(100,Math.round(ac/pl*100)):0)}</div>
+ <div class="card"><h2>Progress</h2>${bar("GS Prelims coverage",avg(gs.map(s=>s.p)))}${bar("GS Mains coverage",avg(gs.map(s=>s.m)),"b")}${bar("Anthropology Mains coverage",avg(op.map(s=>s.m)),"b")}${bar("Prelims readiness",ready("p"))}${bar("Mains readiness",ready("m"),"b")}<p class="sub">Readiness blends coverage with your confidence rating. Mock scores join it in Stage 2.</p></div>
+ <div class="grid"><div class="card"><div class="sub">Revision backlog</div><div class="big ${od?"warn":""}">${od}</div><div class="sub">${dt} due today</div></div><div class="card"><div class="sub">Weekly execution</div><div class="big">${ws===null?"—":ws}</div><div class="sub">tasks done + revisions on time</div></div></div>
+ <div class="card"><h2>Practice</h2>${bar("PYQs analysed",S.pyq.length?Math.round(S.pyq.filter(x=>x.an).length/S.pyq.length*100):0)}${(()=>{const m=S.mocks.filter(x=>x.type==="GS").slice(-1)[0];return m?bar("Latest GS mock score",mk(m).pc):""})()}${S.ans.length?bar("Answers written within time",Math.round(S.ans.filter(x=>x.time<=Math.ceil(x.marks*.75)).length/S.ans.length*100),"b"):""}${S.pyq.length+S.mocks.length+S.ans.length?"":`<p class="sub">Add PYQs, mocks and answers in Practice to see progress here.</p>`}</div>
+ <div class="card row sp"><span>Week in review</span><button data-a="go" data-i="review">Open</button></div>
+ <div class="card"><h2>Upcoming deadlines</h2>${dl.map(([n,d])=>`<div class="row sp t"><span>${n}</span><span class="sub">${d} · ${diff(d,t)} days</span></div>`).join("")}</div>`}
+function plan(){const t=T(),tt=tasksToday(),maj=[...new Set(tt.filter(x=>GS.includes(x.sub)||x.sub.startsWith("Anthro")).map(x=>x.sub.startsWith("Anthro")?"Anthropology":x.sub))];
+ const opts=[...GS,"Anthropology Paper I","Anthropology Paper II",...EXTRA].map(s=>`<option>${s}</option>`).join("");
+ return`<div class="card row sp"><div><h2 style="margin:0">Daily planner</h2><span class="sub">${t}${S.low?" · low-energy mode":""}</span></div><button class="${S.low?"":"g"}" data-a="low">${S.low?"Back to full plan":"Low-energy day"}</button></div>
+ ${S.low?`<div class="card sub">Three small tasks. Finish them and today counts. Your streak stays safe.${pf().why?`<br>Remember why: ${esc(pf().why)}`:""}</div>`:""}
+ ${maj.length>2?`<div class="card warn">You have ${maj.length} major subjects today (${maj.join(", ")}). Your rule is two. Move one to tomorrow.</div>`:""}
+ ${planHead()}<div class="card">${tt.length?tt.sort((a,b)=>(BO[a.blk]||0)-(BO[b.blk]||0)||a.pri-b.pri).map(x=>`<div class="t ${x.done?"done":""}"><div class="row"><input type="checkbox" data-a="tg" data-i="${x.id}" ${x.done?"checked":""}><span class="tt"><b>${esc(x.sub)}</b> · ${esc(x.topic)}</span><span class="tag ${x.kind==="M"?"m":""}">${x.kind==="M"?"Mains":"Prelims"}</span><span class="tag">P${x.pri}</span>${x.blk?`<span class="tag">${BL[x.blk]}</span>`:""}</div><div class="sub">${esc(x.obj)} · planned ${x.plan} min</div><div class="row"><label>Actual min <input type="number" min="0" value="${x.act}" data-f="act" data-t="${x.id}"></label><input placeholder="Note" value="${esc(x.note)}" data-f="note" data-t="${x.id}" style="flex:1"><button data-a="st" data-i="${x.id}">Start</button><button class="g" data-a="cd" data-i="${x.id}">Can’t do</button><button class="g" data-a="mv" data-i="${x.id}">Tomorrow</button><button class="x" data-a="dt" data-i="${x.id}">Delete</button></div>${OPENR===x.id?reasons(x):""}</div>`).join(""):`<p class="sub">No tasks for today.</p>`}
+ <button class="g" data-a="mvall">Move all unfinished to tomorrow</button></div>
+ <div class="card"><h2>Add a task</h2><div class="grid"><div><label>Subject</label><select id="ps">${opts}</select></div><div><label>Type</label><select id="pk"><option value="P">Prelims</option><option value="M">Mains</option></select></div></div>
+ <label>Topic</label><input id="pt" style="width:100%"><label>Objective (one concrete outcome)</label><input id="po" style="width:100%">
+ <div class="row"><label>Minutes <input id="pm" type="number" value="45"></label><label>Priority <select id="pp"><option value="1">1 High</option><option value="2" selected>2 Medium</option><option value="3">3 Low</option></select></label></div><br><button data-a="addt">Add task</button></div>`}
+function rev(){const t=T(),act=S.revs.filter(r=>!r.done),n=S.revs.length,pc=n?Math.round(S.revs.reduce((a,r)=>a+(r.done?4:r.st),0)/(4*n)*100):0;
+ const L=(h,a,c)=>`<div class="card"><h2 class="${c||""}">${h} (${a.length})</h2>${a.length?a.map(r=>`<div class="t row sp"><span><b>${esc(r.s)}</b> · ${esc(r.t)}<br><span class="sub">${ST[r.st]} revision · due ${r.due}</span></span><span class="row"><button data-a="rd" data-i="${r.id}">Done</button><button class="x" data-a="rx" data-i="${r.id}">×</button></span></div>`).join(""):`<p class="sub">None.</p>`}</div>`;
+ const by=f=>act.filter(f).sort((a,b)=>a.due<b.due?-1:1);
+ return`<div class="card"><h2>Revision</h2>${bar("Completion",pc)}<p class="sub">Intervals after each pass, in days:</p><div class="row">${S.iv.map((v,i)=>`<label>${ST[i]} <input type="number" min="1" value="${v}" data-f="iv" data-t="${i}"></label>`).join("")}</div></div>
+ ${L("Overdue",by(r=>r.due<t),"warn")}${L("Due today",by(r=>r.due===t))}${L("Upcoming",by(r=>r.due>t))}
+ <div class="card"><h2>Add revision item</h2><div class="grid"><div><label>Subject</label><select id="rs">${[...GS,"Anthropology Paper I","Anthropology Paper II"].map(s=>`<option>${s}</option>`).join("")}</select></div><div><label>Studied on</label><input id="rdt" type="date" value="${t}"></div></div><label>Topic</label><input id="rt" style="width:100%" placeholder="Full subject or a topic"><br><br><button data-a="addr">Schedule first revision</button></div>`}
+function subj(){const sl=(s,i,k,l)=>`<label>${l}: ${s[k]}%</label><input type="range" min="0" max="100" step="5" value="${s[k]}" data-f="${k}" data-s="${i}">`;
+ return`<div class="card"><h2>Subjects</h2><p class="sub">Prelims and Mains are tracked separately. They are never merged.</p><button data-a="seedmt">Load syllabus micro-topics for all 16 subjects</button><p class="sub">Built from the official syllabus. Existing entries and your recorded progress are kept.</p><h2 style="margin-top:12px">Import PYQ micro-themes</h2><p class="sub">Choose the microthemes_for_app.csv file, or paste its text. It adds question counts and years to each micro-topic.</p><input type="file" id="mtf" accept=".csv,.txt"><textarea id="mtt" placeholder="Or paste the CSV text here"></textarea><label><input type="checkbox" id="mtr" checked> Replace the starter micro-topics for subjects in the file</label><button data-a="impmt">Import micro-themes</button>${SEEDNOTE?`<p class="sub">${SEEDNOTE}</p>`:""}</div>`+S.subs.map((s,i)=>`<details class="card" data-o="${i}" ${OPEN[i]?"open":""}><summary><div class="row sp"><b>${esc(s.n)}</b><span class="sub">${s.g==="GS"?`P ${s.p}% · `:""}M ${s.m}% · ★${s.c||"–"}</span></div></summary>
+ ${s.g==="GS"?sl(s,i,"p","Prelims coverage"):""}${sl(s,i,"m","Mains coverage")}${sl(s,i,"q","PYQ analysed")}${sl(s,i,"nt","Notes ready")}
+ <div class="row"><label>Revisions done <input type="number" min="0" value="${s.rv}" data-f="rv" data-s="${i}"></label><label>Confidence 0–5 <input type="number" min="0" max="5" value="${s.c}" data-f="c" data-s="${i}"></label></div>${micro(s)}</details>`).join("")}
+function more(){return`<div class="card"><h2>Backup and restore</h2><p class="sub">Copy this text somewhere safe. To restore, paste a backup below and press Restore.</p><textarea id="bk" readonly>${esc(JSON.stringify(S))}</textarea><div class="row"><button data-a="cp">Copy backup</button></div><br><textarea id="rs2" placeholder="Paste a backup here"></textarea><div class="row"><button class="g" data-a="rst">Restore</button><span id="msg" class="sub"></span></div></div>
+ <div class="card"><h2>CSV export</h2><div class="row"><button class="g" data-a="csv" data-k="s">Subjects</button><button class="g" data-a="csv" data-k="t">Tasks</button><button class="g" data-a="csv" data-k="r">Revisions</button></div><textarea id="csv" readonly placeholder="CSV appears here. Copy it into a spreadsheet."></textarea></div>
+ <div class="card"><h2>Exam dates</h2><div class="row"><label>Prelims <input type="date" value="${S.prelims}" data-f="prelims"></label><label>Mains <input type="date" value="${S.mains}" data-f="mains"></label></div><p class="sub">Defaults follow the UPSC 2027 calendar. Confirm on upsc.gov.in.</p></div>
+ <div class="card"><h2>Storage</h2><p class="sub">Saved automatically after every change${S.ts?`. Last save ${new Date(S.ts).toLocaleTimeString()}`:""}.</p><div class="row sp"><span>Browser storage</span><b>${SOK.ls?"OK":"Blocked"}</b></div><div class="row sp"><span>Second copy (IndexedDB)</span><b>${SOK.idb?"OK":"Unavailable"}</b></div><div class="row sp"><span>Protected from cleanup</span><b>${SOK.persist===null?"Unknown":SOK.persist?"Yes":"No"}</b></div><p class="sub">Daily snapshots. Tap a date, then tap again to roll everything back to that day.</p><div class="row">${SNAPS.map(k=>`<button class="g" data-a="rsn" data-i="${k}">${k.slice(5)}</button>`).join("")||`<span class="sub">None yet.</span>`}</div><p class="sub">Last copied backup: ${S.lb||"never"}.</p></div>
+ <div class="card"><h2>Cloud backup</h2><p class="sub">Claude cloud sync works only when you open the app from its claude.ai link while signed in to Claude on that device. On your own hosted copy, use Drive sync in Profile instead: no sign-in needed.</p><div class="row"><button data-a="sync">Sync now</button><span id="msg4" class="sub">${cloudTxt()||"Not connected"}</span></div></div>
+ <div class="card"><h2>Reminders</h2><p class="sub">Home always shows due revisions. Phone notifications work only in some browsers, and only when the page is opened.</p><button class="g" data-a="ntf">Allow notifications</button> <span id="msg3" class="sub"></span></div>
+ <div class="card"><button class="g" data-a="theme">Switch light/dark</button> <button class="x" data-a="reset">Reset all data</button><span id="msg2" class="sub"></span></div>`}
+let PT="pyq",PF={e:"",s:""};
+const SUBS=()=>[...GS,"Anthropology Paper I","Anthropology Paper II","Off Topics"],O=(a,v)=>a.map(x=>`<option ${x==v?"selected":""}>${x}</option>`).join(""),NI=(i,l,v)=>`<label>${l} <input id="${i}" type="number" value="${v}"></label>`;
+const toCSV=r=>r.map(x=>x.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+const PARSE=t=>{const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}else if(h=='"')q=true;else if(h==","){r.push(c);c=""}else if(h=="\n"||h=="\r"){if(h=="\r"&&t[i+1]=="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()))R.push(r);r=[]}else c+=h}r.push(c);if(r.some(x=>x.trim()))R.push(r);return R};
+const mk=m=>{const per=m.type==="GS"?2:2.5,un=Math.max(0,m.total-m.correct-m.wrong),ng=+(m.wrong*per/3).toFixed(2),sc=+(m.correct*per-ng).toFixed(2),mx=m.total*per;return{un,ng,sc,mx,pc:Math.round(sc/mx*100),acc:m.correct+m.wrong?Math.round(m.correct/(m.correct+m.wrong)*100):0}};
+const topN=(a,k=5)=>{const m={};a.forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,k)};
+const li=a=>a.length?a.map(([n,c])=>`<div class="row sp"><span>${esc(n)}</span><b>${c}</b></div>`).join(""):`<p class="sub">Nothing yet.</p>`;
+function practice(){return`<div class="row">${[["pyq","PYQs"],["mock","Mocks"],["ans","Answers"],["bank","Bank"]].map(([k,l])=>`<button class="${k===PT?"":"g"}" data-a="pt" data-i="${k}">${l}</button>`).join("")}</div>`+(PT==="pyq"?pyqV():PT==="mock"?mockV():PT==="bank"?dbV("ex"):ansV())}
+function pyqV(){const P=S.pyq,f=P.filter(x=>(!PF.e||x.e===PF.e)&&(!PF.s||x.s===PF.s)&&(!PF.x||(x.q+" "+x.t+" "+x.mi).toLowerCase().includes(PF.x.toLowerCase()))),pc=k=>P.length?Math.round(P.filter(x=>x[k]).length/P.length*100):0,gr=a=>topN(a.map(x=>x.s+" · "+(x.mi||x.t||"—"))),W=P.filter(x=>x.ms);
+ return`<div class="card"><h2>PYQ database</h2>${P.length} questions<br>${bar("Analysed",pc("an"))}${bar("Attempted",pc("at"),"b")}${bar("Revised",pc("rv"))}</div>
+ <div class="card"><h2>Repeated themes</h2>${li(gr(P).filter(x=>x[1]>1))}<h2 style="margin-top:12px">Weak topics (from your mistakes)</h2>${li(topN(W.map(x=>x.s+" · "+(x.t||"—"))))}</div>
+ <div class="card"><h2>Add a question</h2><div class="grid"><div><label>Exam</label><select id="qe"><option value="P">Prelims</option><option value="M">Mains</option></select></div><div>${NI("qy","Year",2025)}</div></div><label>Subject</label><select id="qs">${O(SUBS())}</select><label>Topic</label><input id="qt" style="width:100%"><label>Micro-theme</label><input id="qm" style="width:100%"><label>Question</label><textarea id="qq"></textarea><label>Mistake or missing dimension</label><input id="qx" style="width:100%"><br><br><button data-a="addq">Add question</button></div>
+ <div class="card"><h2>Browse</h2><input data-flt="x" placeholder="Search questions, topics or themes" value="${esc(PF.x||"")}" style="width:100%"><div class="row"><select data-flt="e"><option value="">All exams</option><option value="P" ${PF.e==="P"?"selected":""}>Prelims</option><option value="M" ${PF.e==="M"?"selected":""}>Mains</option></select><select data-flt="s"><option value="">All subjects</option>${SUBS().map(s=>`<option ${PF.s===s?"selected":""}>${s}</option>`).join("")}</select></div>
+ ${f.slice(0,40).map(x=>`<div class="t"><div class="row"><span class="tag ${x.e==="M"?"m":""}">${x.e==="M"?"Mains":"Prelims"}</span><b>${x.y}</b> ${esc(x.s)} · ${esc(x.t)}${x.mi?" › "+esc(x.mi):""}</div><div class="sub">${esc(x.q)}</div><div class="row">${[["an","Analysed"],["at","Attempted"],...(x.e==="M"?[["aw","Written"]]:[]),["rv","Revised"]].map(([k,l])=>`<label><input type="checkbox" data-c="pyq" data-t="${x.id}" data-f="${k}" ${x[k]?"checked":""}> ${l}</label>`).join("")}</div><input placeholder="Mistake or missing dimension" value="${esc(x.ms)}" data-c="pyq" data-t="${x.id}" data-f="ms" style="width:100%"><button class="x" data-a="delq" data-i="${x.id}">Delete</button></div>`).join("")||`<p class="sub">No questions match.</p>`}${f.length>40?`<p class="sub">Showing 40 of ${f.length}. Use the filters.</p>`:""}</div>
+ <div class="card"><h2>CSV import and export</h2><p class="sub">Columns: exam (P or M), year, subject, topic, micro-theme, question, mistake. A header row is fine.</p><input type="file" id="pqf" accept=".csv,.txt" multiple><textarea id="pcsv" placeholder="Choose a file above, or paste CSV here to import"></textarea><div class="row"><button data-a="impq">Import</button><button class="g" data-a="expq">Export all to this box</button></div></div>`}
+function mockV(){const M=S.mocks,L=M.map(mk),wk=topN(M.flatMap(m=>(m.weak||"").split(",").map(x=>x.trim()).filter(Boolean)),8);
+ return`<div class="card"><h2>Mock tests</h2>${M.length?`<div class="ch">${L.slice(-14).map(x=>`<i title="${x.pc}%" style="height:${Math.max(2,x.pc)}%"></i>`).join("")}</div><p class="sub">Score as % of maximum, latest ${Math.min(14,M.length)} tests.</p>`:`<p class="sub">Add your first mock below.</p>`}</div>
+ <div class="card"><h2>Weak areas and repeated mistakes</h2>${li(wk)}<p class="sub">Counts show how often an area appears across mocks.</p></div>
+ <div class="card"><h2>Add a mock</h2><div class="grid"><div><label>Date</label><input id="md" type="date" value="${T()}"></div><div><label>Type</label><select id="mt"><option>GS</option><option>CSAT</option></select></div></div><label>Name</label><input id="mn" style="width:100%"><div class="row">${NI("mq","Questions",100)}${NI("mc","Correct",0)}${NI("mw","Wrong",0)}</div><label>Subject-wise results (optional, one per line, like Polity 8/12)</label><textarea id="msw"></textarea><label>Weak areas (comma separated)</label><input id="mk" style="width:100%"><label>Mistake notes</label><input id="mm" style="width:100%"><br><br><button data-a="addm">Add mock</button></div>
+ <div class="card">${M.map((m,j)=>{const x=L[j];return`<div class="t"><b>${esc(m.name||m.type)}</b> <span class="sub">${m.date} · ${m.type}</span><br>Score ${x.sc}/${x.mx} (${x.pc}%) · accuracy ${x.acc}%<br><span class="sub">Correct ${m.correct} · wrong ${m.wrong} · unattempted ${x.un} · negative ${x.ng}</span>${m.type==="CSAT"&&x.pc<33?`<br><span class="warn">Below the 33% CSAT qualifying line.</span>`:""}${m.mst?`<br><span class="sub">${esc(m.mst)}</span>`:""}<br><button class="x" data-a="delm" data-i="${m.id}">Delete</button></div>`}).reverse().join("")||`<p class="sub">No mocks yet.</p>`}</div>`}
+function ansV(){const A=S.ans,a15=A.filter(x=>x.marks==15),D=[["intro","Introduction"],["body","Body structure"],["dim","Dimensions"],["ex","Examples"],["conc","Conclusion"]],av=k=>A.length?+(A.reduce((s,x)=>s+(+x[k]||0),0)/A.length).toFixed(1):0,ok=x=>x.time<=Math.ceil(x.marks*.75);
+ return`<div class="card"><h2>Answer writing</h2>${A.length?D.map(([k,l])=>bar(`${l} (avg ${av(k)}/5)`,Math.round(av(k)*20),"b")).join(""):`<p class="sub">Log an answer to see your averages.</p>`}</div>
+ <div class="card"><h2>15-mark tracker</h2>${a15.length?`${a15.length} answers · average ${Math.round(a15.reduce((s,x)=>s+x.time,0)/a15.length)} min (target 11) · ${a15.filter(ok).length} within time<br>${bar("Average score",Math.round(a15.reduce((s,x)=>s+x.sc/15,0)/a15.length*100))}`:`<p class="sub">No 15-markers logged yet. Target: 11 minutes each.</p>`}</div>
+ <div class="card"><h2>Log an answer</h2><div class="grid"><div><label>Paper</label><select id="ap">${O(["GS1","GS2","GS3","GS4","Anthropology P1","Anthropology P2"])}</select></div><div><label>Date</label><input id="ad" type="date" value="${T()}"></div></div><label>Topic</label><input id="at" style="width:100%"><label>Question</label><textarea id="aq"></textarea><div class="row">${NI("am","Marks",15)}${NI("al","Word limit",250)}${NI("atm","Minutes taken",11)}${NI("asc","Score",0)}</div><p class="sub">Rate each part from 1 to 5.</p><div class="row">${D.map(([k,l])=>NI("r"+k,l,3)).join("")}</div><label>Examples, committees, case studies used</label><input id="aex" style="width:100%"><label>Improvement suggestions</label><input id="aim" style="width:100%"><br><br><button data-a="adda">Save answer</button></div>
+ <div class="card">${A.map(x=>`<div class="t"><b>${esc(x.paper)}</b> · ${esc(x.topic)} <span class="tag ${ok(x)?"":"m"}">${x.time} min ${ok(x)?"on time":"slow"}</span><br><span class="sub">${x.sc}/${x.marks} · ${x.limit} words · ${x.date}</span>${x.exs?`<br><span class="sub">Used: ${esc(x.exs)}</span>`:""}${x.imp?`<br>${esc(x.imp)}`:""}<br><button class="x" data-a="dela" data-i="${x.id}">Delete</button></div>`).reverse().join("")||`<p class="sub">No answers yet.</p>`}</div>`}
+function pr(a,i){const v=x=>($(x)||{}).value||"",n=x=>+v(x)||0,del=k=>S[k]=S[k].filter(y=>y.id!==i);
+ if(a==="pt"){PT=i;return}
+ if(a==="addq"){if(!v("#qq").trim()&&!v("#qt").trim())return true;S.pyq.push({id:id(),e:v("#qe"),y:n("#qy"),s:v("#qs"),t:v("#qt").trim(),mi:v("#qm").trim(),q:v("#qq").trim(),ms:v("#qx").trim(),an:0,at:0,aw:0,rv:0});return}
+ if(a==="delq"){del("pyq");return}
+ if(a==="impq"){PARSE(v("#pcsv")).filter(r=>!/^exam$/i.test((r[0]||"").trim())).forEach(r=>S.pyq.push({id:id(),e:/^m/i.test(r[0])?"M":"P",y:+r[1]||0,s:(r[2]||"").trim(),t:(r[3]||"").trim(),mi:(r[4]||"").trim(),q:(r[5]||"").trim(),ms:(r[6]||"").trim(),an:0,at:0,aw:0,rv:0}));{const k=new Set();S.pyq=S.pyq.filter(x=>{const z=x.e+"|"+x.y+"|"+x.s+"|"+x.q;if(k.has(z))return false;k.add(z);return true})}return}
+ if(a==="expq"){$("#pcsv").value=toCSV([["exam","year","subject","topic","micro","question","mistake","analysed","attempted","written","revised"],...S.pyq.map(x=>[x.e,x.y,x.s,x.t,x.mi,x.q,x.ms,x.an,x.at,x.aw,x.rv])]);$("#pcsv").select();return true}
+ if(a==="addm"){S.mocks.push({id:id(),date:v("#md")||T(),type:v("#mt"),name:v("#mn").trim(),total:n("#mq"),correct:n("#mc"),wrong:n("#mw"),weak:v("#mk"),mst:v("#mm").trim(),sw:parseSW(v("#msw"))});S.mocks.sort((x,y)=>x.date<y.date?-1:1);return}
+ if(a==="delm"){del("mocks");return}
+ if(a==="adda"){const o={id:id(),date:v("#ad")||T(),paper:v("#ap"),topic:v("#at").trim(),q:v("#aq").trim(),marks:n("#am")||15,limit:n("#al"),time:n("#atm"),sc:n("#asc"),exs:v("#aex").trim(),imp:v("#aim").trim()};["intro","body","dim","ex","conc"].forEach(k=>o[k]=n("#r"+k));S.ans.push(o);return}
+ if(a==="dela"){del("ans");return}}
+function syncMt(n){const a=S.mt.filter(x=>x.s===n),s=S.subs.find(x=>x.n===n);if(!a.length||!s)return;const pa=a.filter(x=>x.pq||!x.mq),ma=a.filter(x=>x.mq||!x.pq);if(pa.length)s.p=Math.round(pa.filter(x=>x.p).length/pa.length*100);if(ma.length)s.m=Math.round(ma.filter(x=>x.m).length/ma.length*100)}
+function syncSyl(){["I","II"].forEach(p=>{const a=S.syl.filter(x=>x.p===p),s=S.subs.find(x=>x.n==="Anthropology Paper "+p);if(a.length&&s){s.m=Math.round(a.filter(x=>x.rd).length/a.length*100);s.nt=Math.round(a.filter(x=>x.nt).length/a.length*100)}})}
+const micro=s=>{const a=S.mt.filter(x=>x.s===s.n).sort((x,y)=>((y.pq||0)+(y.mq||0))-((x.pq||0)+(x.mq||0)));return`${sacc(s.n)}<h2 style="margin-top:10px">Micro-topics</h2><p class="sub">P prelims · M mains · R revised. Ticking these updates the sliders above.</p>${a.map(x=>`<div class="t row sp"><span>${esc(x.n)}${x.pq||x.mq?`<br><span class="sub">${x.pq?"Prelims "+x.pq+" Qs":""}${x.pq&&x.mq?" · ":""}${x.mq?"Mains "+x.mq+" Qs":""}${x.yrs?" · "+x.yrs.split(" ").slice(-4).join(" "):""}</span>`:""}</span><span class="row">${(s.g==="GS"?[["p","P"]]:[]).concat([["m","M"],["rv","R"]]).map(([k,l])=>`<label><input type="checkbox" data-c="mt" data-t="${x.id}" data-f="${k}" ${x[k]?"checked":""}>${l}</label>`).join("")}<button class="x" data-a="delmt" data-i="${x.id}">×</button></span></div>`).join("")||`<p class="sub">No micro-topics yet.</p>`}<div class="row"><input id="mt${S.subs.indexOf(s)}" placeholder="Add micro-topics, comma separated" style="flex:1"><button data-a="addmt" data-i="${esc(s.n)}">Add</button></div>`};
+let AT="syl";
+const DBS={th:["Thinkers and theories",[["n","Thinker"],["th","Theory or concept"],["sc","School"],["pp","Paper and topic"],["ex","Example or ethnography"],["cr","Critique"]]],cs:["Tribal case studies and examples",[["n","Tribe or case"],["rg","Region"],["tp","Syllabus topic"],["nt","Key points"]]],dg:["Diagrams and flowcharts",[["n","Diagram"],["tp","Syllabus topic"],["nt","Notes"]],"Practised"]};
+function anth(){return`<div class="row">${[["syl","Syllabus"],["th","Thinkers"],["cs","Cases"],["dg","Diagrams"]].map(([k,l])=>`<button class="${k===AT?"":"g"}" data-a="at" data-i="${k}">${l}</button>`).join("")}</div>`+(AT==="syl"?sylV():dbV(AT))}
+const ANU={I:[["Foundations, Human Evolution and Prehistoric Archaeology",272,104],["Culture, Society, Marriage, Family and Kinship",138,51],["Economic Organization",30,13],["Political Organization and Social Control",26,11],["Religion",39,16],["Anthropological Theories",115,42],["Culture, Language and Communication",8,6],["Research Methods in Anthropology",55,23],["Human Genetics, Race and Ecological Anthropology",187,79],["Human Growth and Development",46,24],["Bioevents, Fertility and Demography",24,16],["Applications of Anthropology",65,20]],II:[["Evolution of Indian Culture and Civilization",142,68],["Demographic Profile of India",65,22],["Indian Social System and Caste",126,62],["Emergence and Growth of Anthropology in India",51,27],["Indian Village and Social Change",107,52],["Tribal Situation in India",154,55],["Scheduled Castes, Scheduled Tribes and OBCs",141,66],["Religions, Tribes and the Nation-State",27,17],["Tribal Administration and Development",71,39]]};
+function anwCard(){const unit=x=>parseInt(x.c)||0,all=[];
+ const blocks=["I","II"].map(p=>{const tot=ANU[p].reduce((a,u)=>a+u[2],0);const rows=ANU[p].map((u,i)=>{const it=S.syl.filter(x=>x.p===p&&unit(x)===i+1),nt=it.length?Math.round(it.filter(x=>x.nt).length/it.length*100):null,sc=u[2]*(100-(nt||0))/100;all.push({p,n:u[0],sc});return`<div class="t"><div class="row sp"><span><b>${i+1}</b> ${esc(u[0])}</span><b>${u[2]}</b></div><div class="sub">${u[1]} since 1981 \u00b7 ${Math.round(u[2]/tot*100)}% of Paper ${p} since 2013 \u00b7 ${nt===null?"syllabus not loaded":"notes "+nt+"%"}</div></div>`}).join("");return`<h2 style="margin-top:12px">Paper ${p} (${tot} questions since 2013)</h2>${rows}`}).join("");
+ const first=all.sort((a,b)=>b.sc-a.sc).slice(0,5).map(x=>["Paper "+x.p+" \u00b7 "+x.n,Math.round(x.sc)+" Qs open"]);
+ return`<div class="card"><h2>PYQ weightage by unit</h2><p class="sub">Your counts. The bold number is questions since 2013. The line below adds all years (1981 to 2026).</p><h2>Study first</h2>${li(first)}<p class="sub">Questions since 2013 not yet covered by your notes.</p>${blocks}</div>`}
+function sylV(){const Y=S.syl,pp=p=>{const a=Y.filter(x=>x.p===p),f=k=>a.length?Math.round(a.filter(x=>x[k]).length/a.length*100):0;return`<div class="card"><h2>Paper ${p} (${a.length} topics)</h2>${bar("Read",f("rd"),"b")}${bar("Notes ready",f("nt"),"b")}${bar("Revised",f("rv"),"b")}${bar("Answers written",f("aw"),"b")}</div>`},map=x=>S.pyq.filter(q=>q.s==="Anthropology Paper "+x.p&&((x.c&&q.t.trim().split(/\s/)[0]===x.c)||q.t.trim().toLowerCase()===x.n.toLowerCase())).length;
+ return anwCard()+pp("I")+pp("II")+`<div class="card"><h2>Add syllabus topics</h2><button data-a="seedsyl">Load the official syllabus</button><p class="sub">Adds every Paper I and Paper II topic with its official code. Existing entries are kept.</p>${SEEDNOTE?`<p class="sub">${SEEDNOTE}</p>`:""}<p class="sub">Or add your own:</p><p class="sub">One per line: code | topic | part. For example: 1.8 | Archaeological anthropology | Part 3. Part is your own grouping.</p><select id="sp"><option>I</option><option>II</option></select><textarea id="sy"></textarea><br><button data-a="addsy">Add topics</button></div>`+["I","II"].map(p=>`<div class="card"><h2>Paper ${p}</h2>${Y.filter(x=>x.p===p).map(x=>`<div class="t"><b>${esc(x.c)}</b> ${esc(x.n)} ${x.part?`<span class="tag">${esc(x.part)}</span>`:""} <span class="sub">PYQs mapped: ${map(x)}</span><div class="row">${[["rd","Read"],["nt","Notes"],["rv","Revised"],["aw","Answers"]].map(([k,l])=>`<label><input type="checkbox" data-c="syl" data-t="${x.id}" data-f="${k}" ${x[k]?"checked":""}> ${l}</label>`).join("")}</div><input placeholder="Integrates with (e.g. Paper II 1.3)" value="${esc(x.int)}" data-c="syl" data-t="${x.id}" data-f="int" style="width:100%"><button class="x" data-a="delsy" data-i="${x.id}">Delete</button></div>`).join("")||`<p class="sub">Add topics above.</p>`}</div>`).join("")+`<p class="sub">To map a PYQ, type the syllabus code (like 1.8) as its topic in Practice.</p>`}
+function dbV(k){DK=k;const[tt,F,ck]=DBS[k],L=S[k].filter(x=>!PF.q||JSON.stringify(x).toLowerCase().includes(PF.q.toLowerCase()));return`<div class="card"><h2>${tt}</h2>${L.length} entries<br><input data-flt="q" placeholder="Search" value="${esc(PF.q||"")}" style="width:100%"></div><div class="card"><h2>Add</h2>${F.map(([f,l])=>`<label>${l}</label><input id="d_${f}" style="width:100%">`).join("")}<br><br><button data-a="adddb">Add</button></div><div class="card">${L.map(x=>`<div class="t">${F.map(([f,l])=>`<label>${l}</label><input value="${esc(x[f])}" data-c="${k}" data-t="${x.id}" data-f="${f}" style="width:100%">`).join("")}${ck?`<label><input type="checkbox" data-c="${k}" data-t="${x.id}" data-f="ck" ${x.ck?"checked":""}> ${ck}</label>`:""}<button class="x" data-a="deldb" data-i="${x.id}">Delete</button></div>`).join("")||`<p class="sub">Nothing yet.</p>`}</div><div class="card"><p class="sub">Column order: ${F.map(f=>f[1]).join(", ")}</p><button class="g" data-a="exdb">Export CSV</button> <button data-a="imdb">Import CSV</button><textarea id="dcsv" placeholder="Paste CSV here to import"></textarea></div>`}
+function pr2(a,i,b){const v=x=>($(x)||{}).value||"";
+ if(a==="ntf"){try{Notification.requestPermission().then(p=>{$("#msg3").textContent=p==="granted"?"Notifications allowed.":"Not allowed."})}catch(x){$("#msg3").textContent="This browser does not support them."}return true}
+ if(a==="at"){AT=i;return}
+ if(a==="assave"){AS.url=v("#asu").trim();AS.k=v("#ask").trim();AS.ready=false;try{localStorage.setItem("upsc27_as",JSON.stringify({url:AS.url,k:AS.k}))}catch(e){}asInit();return true}
+ if(a==="cd"){OPENR=OPENR===i?"":i;return}
+ if(a==="why"){const x=S.tasks.find(y=>y.id===i);OPENR="";if(!x)return;const r=b.dataset.r,t=T();PL().rs.push({d:t,r,s:x.sub,t:x.topic});x.reason=r;if(r==="Low energy"||r==="Unwell")S.pl.cap[add(t,1)]=.7;if(r==="Harder than expected")x.plan=Math.round(x.plan*1.4/5)*5;if(x.soft||(x.ref&&x.ref.t==="rev"))S.tasks=S.tasks.filter(y=>y!==x);else dist([x],add(t,1));return}
+ if(a==="rebuild"){const t=T();S.tasks=S.tasks.filter(x=>!(x.date===t&&x.auto&&!x.done));PL().gen[t]=0;advanceCur();genDay(t);return}
+ if(a==="seedmt"){seedMt();return}
+ if(a==="impmt"){importMT(v("#mtt"),$("#mtr")&&$("#mtr").checked);return}
+ if(a==="seedsyl"){seedSyl();return}
+ if(a==="gdsave"){gdPrefs(v);gdSet("off");return true}
+ if(a==="gdconn"){gdPrefs(v);gdConnect();return true}
+ if(a==="sync"){if(AS.url&&AS.k){asInit();return true}if(!CLOUD||!CLOUD.ready){const e=$("#msg4");if(e)e.textContent="Claude cloud sync only works from the claude.ai link. Set up Drive sync in Profile to sync without signing in.";return true}LAST={};pushAll();return true}
+ if(a==="imdb"){const F=DBS[DK][1];PARSE(v("#dcsv")).filter((r,j)=>!(j===0&&r[0].trim()===F[0][1])).forEach(r=>{const o={id:id()};F.forEach(([k],j)=>o[k]=(r[j]||"").trim());if(o.n)S[DK].push(o)});return}
+ if(a==="carry"){const t=T();S.tasks.forEach(x=>{if(x.date<t&&!x.done&&!x.low)x.date=t});return}
+ if(a==="rsn"){if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Tap again";return true}kv("get",i).then(j=>{S=JSON.parse(j);fix();render()}).catch(()=>{});return true}
+ if(a==="st"){S.tm={id:i,t0:Date.now()};V="home";return}
+ if(a==="sp"){const x=S.tasks.find(y=>y.id===(S.tm||{}).id);if(x)x.act=(+x.act||0)+Math.max(1,Math.round((Date.now()-S.tm.t0)/6e4));S.tm=null;return}
+ if(a==="sx"){S.tm=null;return}
+ if(a==="addsy"){v("#sy").split("\n").forEach(l=>{const p=l.split("|").map(x=>x.trim());if(!p[0])return;const h=p.length>1;S.syl.push({id:id(),p:v("#sp"),c:h?p[0]:"",n:h?p[1]:p[0],part:p[2]||"",rd:0,nt:0,rv:0,aw:0,int:""})});syncSyl();return}
+ if(a==="delsy"){S.syl=S.syl.filter(x=>x.id!==i);syncSyl();return}
+ if(a==="adddb"){const o={id:id()};DBS[DK][1].forEach(([k])=>o[k]=v("#d_"+k).trim());if(!o.n)return true;S[DK].push(o);return}
+ if(a==="deldb"){S[DK]=S[DK].filter(x=>x.id!==i);return}
+ if(a==="exdb"){$("#dcsv").value=toCSV([DBS[DK][1].map(f=>f[1]),...S[DK].map(x=>DBS[DK][1].map(f=>x[f[0]]))]);$("#dcsv").select();return true}
+ if(a==="addmt"){const el=$("#mt"+S.subs.findIndex(x=>x.n===i));(el?el.value:"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean).forEach(n=>S.mt.push({id:id(),s:i,n,p:0,m:0,rv:0}));syncMt(i);return}
+ if(a==="delmt"){const o=S.mt.find(x=>x.id===i);S.mt=S.mt.filter(x=>x.id!==i);if(o)syncMt(o.s);return}}
+function stats(){const t=T(),gs=S.subs.filter(s=>s.g==="GS"),D=[...Array(7)].map((_,i)=>{const d=add(t,i-6),a=S.tasks.filter(x=>x.date===d&&(!x.low||x.done));return{d,h:+(a.reduce((s,x)=>s+(+x.act||0),0)/60).toFixed(1),pc:a.length?Math.round(a.filter(x=>x.done).length/a.length*100):0}}),
+ lo=k=>gs.map(s=>[s.n,Math.round(.6*s[k]+.4*s.c*20)+"%"]).sort((a,b)=>parseInt(a[1])-parseInt(b[1])).slice(0,3),
+ P=S.pyq,pc=(a,k)=>a.length?Math.round(a.filter(x=>x[k]).length/a.length*100):0,pm=P.filter(x=>x.e==="M"),pp=P.filter(x=>x.e==="P"),
+ rl=S.rlog.filter(r=>r.d>=add(t,-13)),A=S.ans,ML=k=>{const a=S.mocks.filter(m=>m.type===k).slice(-3).map(m=>mk(m).pc);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0};
+ return`<div class="card"><h2>Last 7 days</h2><p class="sub">Bars show objectives completed, not hours. Hours sit underneath.</p><div class="ch">${D.map(x=>`<i style="height:${Math.max(2,x.pc)}%"></i>`).join("")}</div><div class="ch2">${D.map(x=>`<span>${x.d.slice(8)}<br>${x.h}h</span>`).join("")}</div></div>
+ <div class="card"><h2>Weakest subjects</h2><p class="sub">Prelims (coverage and confidence)</p>${li(lo("p"))}<p class="sub">Mains (coverage and confidence)</p>${li(lo("m"))}</div>
+ <div class="card"><h2>PYQ completion</h2>${bar("Prelims analysed",pc(pp,"an"))}${bar("Mains analysed",pc(pm,"an"),"b")}${bar("Mains answer-written",pc(pm,"aw"),"b")}</div>
+ <div class="card"><h2>Consistency and writing</h2>${bar("Revisions on time (14 days)",rl.length?Math.round(rl.filter(r=>r.ok).length/rl.length*100):0)}${bar("Answers within time",A.length?Math.round(A.filter(x=>x.time<=Math.ceil(x.marks*.75)).length/A.length*100):0,"b")}${bar("Recent GS mocks (last 3)",ML("GS"))}${bar("Recent CSAT mocks (last 3)",ML("CSAT"))}</div>
+ ${hyCard()}<div class="card"><h2>Mock trends</h2>${["GS","CSAT"].map(k=>{const L=S.mocks.filter(m=>m.type===k).slice(-10).map(mk);return`<p class="sub">${k}${L.length?` \u00b7 latest ${L[L.length-1].pc}% \u00b7 accuracy ${L[L.length-1].acc}%`:""}</p>${L.length?`<div class="ch">${L.map(x=>`<i style="height:${Math.max(2,x.pc)}%"></i>`).join("")}</div>`:`<p class="sub">No ${k} mocks yet.</p>`}`}).join("")}<p class="sub">The CSAT qualifying line is 33%.</p></div>
+ <div class="card"><h2>Mock accuracy by subject</h2>${li(swAgg().filter(x=>x.t>=5).map(x=>[x.n,Math.round(x.c/x.t*100)+"%"]).sort((a,b)=>parseInt(a[1])-parseInt(b[1])).slice(0,6))}<p class="sub">Lowest first. Needs at least 5 questions per subject.</p></div>
+ <div class="card"><h2>Weakest topics</h2>${li(topN([...P.filter(x=>x.ms).map(x=>x.s+" · "+(x.t||"—")),...S.mocks.flatMap(m=>(m.weak||"").split(",").map(x=>x.trim()).filter(Boolean))]))}<p class="sub">From your PYQ mistakes and mock weak areas.</p></div>`}
+const parseSW=t=>t.split("\n").map(l=>l.trim().match(/^(.+?)[:\s]+(\d+)\s*\/\s*(\d+)$/)).filter(Boolean).map(m=>({s:m[1].trim(),c:+m[2],t:+m[3]}));
+function swAgg(){const m={};S.mocks.forEach(x=>(x.sw||[]).forEach(r=>{const k=r.s.toLowerCase();m[k]=m[k]||{n:r.s,c:0,t:0};m[k].c+=r.c;m[k].t+=r.t}));return Object.values(m)}
+const sacc=n=>{const x=swAgg().find(y=>y.n.toLowerCase()===n.toLowerCase());return x&&x.t?`<p class="sub">Mock accuracy: ${Math.round(x.c/x.t*100)}% over ${x.t} questions</p>`:""};
+const banner=()=>{const t=T(),a=S.revs.filter(r=>!r.done),od=a.filter(r=>r.due<t).length,d=a.filter(r=>r.due===t).length;return od+d?`<div class="card row sp"><span class="${od?"warn":""}">Revisions: ${od} overdue, ${d} due today</span><button data-a="go" data-i="rev">Revise now</button></div>`:""};
+function remind(){try{const t=T(),n=S.revs.filter(r=>!r.done&&r.due<=t).length;if(n&&Notification.permission==="granted"&&S.nd!==t){new Notification("UPSC 2027",{body:n+" revisions due"});S.nd=t;save()}}catch(e){}}
+function review(){const t=T(),f=add(t,-6),wk=add(t,-((new Date(t+"T00:00:00").getDay()+6)%7)),gs=S.subs.filter(s=>s.g==="GS"),a=S.tasks.filter(x=>x.date>=f&&x.date<=t&&(!x.low||x.done)),dn=a.filter(x=>x.done),mins=a.reduce((s,x)=>s+(+x.act||0),0),rl=S.rlog.filter(r=>r.d>=f),od=S.revs.filter(r=>!r.done&&r.due<t).length,an=S.ans.filter(x=>x.date>=f),mo=S.mocks.filter(x=>x.date>=f),pc=a.length?Math.round(dn.length/a.length*100):0,tips=[],un=gs.filter(s=>!a.some(x=>x.sub===s.n)).map(s=>s.n);
+ if(a.length&&pc<60)tips.push("Under 60% of planned tasks were finished. Plan fewer tasks per day.");
+ if(od)tips.push(od+" revisions are overdue. Clear them before new topics.");
+ {const rs=(S.pl&&S.pl.rs||[]).filter(r=>r.d>=f);if(rs.length){const c=topN(rs.map(r=>r.r),1)[0];tips.push("Most missed work this week: "+c[0]+" ("+c[1]+"). The planner has already spread it out. Keep the 10-minute start.")}}
+ if(!mo.some(m=>m.type==="CSAT"))tips.push("No CSAT test this week. Schedule one.");
+ if(!mo.some(m=>m.type==="GS"))tips.push("No GS mock this week.");
+ if(an.length<5)tips.push("Fewer than 5 answers written. Aim for one timed answer a day.");
+ if(an.some(x=>x.time>Math.ceil(x.marks*.75)))tips.push("Some answers ran over time. Practise a 15-marker in 11 minutes.");
+ return`<div class="card"><div class="row sp"><h2 style="margin:0">Week in review</h2><button class="g" data-a="go" data-i="home">Back</button></div><p class="sub">${f} to ${t}</p>${bar("Planned tasks completed",pc)}<div class="row sp"><span>Study logged</span><b>${(mins/60).toFixed(1)} h</b></div><div class="row sp"><span>Revisions done (on time)</span><b>${rl.length} (${rl.filter(r=>r.ok).length})</b></div><div class="row sp"><span>Answers written</span><b>${an.length}</b></div><div class="row sp"><span>Mocks taken</span><b>${mo.length}</b></div></div>
+ <div class="card"><h2>Fix next week</h2>${tips.length?tips.map(x=>`<p>${esc(x)}</p>`).join(""):`<p class="sub">No red flags. Keep the same rhythm.</p>`}${un.length?`<p class="sub">GS subjects with no task this week: ${esc(un.slice(0,6).join(", "))}${un.length>6?" and more":""}.</p>`:""}</div>
+ <div class="card"><h2>Your reflection</h2><p class="sub">What worked, what didn’t, and the one thing to change.</p><textarea data-wk="${wk}">${esc((S.rn||{})[wk]||"")}</textarea></div>`}
+DBS.ex=["Examples bank",[["n","Example, committee or case"],["ty","Type"],["sb","Subject or paper"],["th","Theme or dimension"],["nt","Key points"]]];
+let DK="th";
+const PH=[["2026-12-15","Setup","Baseline CSAT and PYQ-style tests. Light Prelims layer for Polity, Environment and World History. Keep Anthropology moving."],["2027-01-01","Prelims coverage","Economy first, then Geography, Modern, Ancient and Medieval, Art and Culture, Science and Tech. PYQ-driven. Finish the Anthropology syllabus."],["2027-02-16","Completion and first revision","Governance, IR and the rest. First revision of everything. CSAT three times a week."],["2027-04-01","Test phase","Full mocks twice a week with analysis. Second and third revisions."],["2027-05-11","Final revision","No new material. Revision and light mocks only."],["2027-05-24","Mains sprint","Daily timed answers, Anthropology tests and Mains revision."]];
+function phaseCard(){const t=T();let i=0;PH.forEach((p,j)=>{if(t>=p[0])i=j});const p=PH[i],nx=PH[i+1];return`<div class="card"><h2>Phase: ${p[1]}</h2><p>${p[2]}</p>${nx?`<p class="sub">Next: ${nx[1]} from ${nx[0]}</p>`:""}${i===0?["CSAT","GS"].map(k=>`<div class="row sp"><span>Baseline ${k} test</span><b>${S.mocks.some(m=>m.type===k)?"Done":"To do"}</b></div>`).join(""):""}</div>`}
+const timerCard=()=>{if(!S.tm)return"";const x=S.tasks.find(y=>y.id===S.tm.id);if(!x){S.tm=null;return""}return`<div class="card"><div class="sub">Focus now: ${esc(x.sub)} \u00b7 ${esc(x.topic)}</div><div class="big" id="tmv">00:00</div><p class="sub">${esc(x.obj)}. Stay with it for 10 minutes. Then decide.</p><div class="row"><button data-a="sp">Stop and log time</button><button class="g" data-a="sx">Discard</button></div></div>`};
+setInterval(()=>{const e=$("#tmv");if(e&&S.tm){const s=Math.floor((Date.now()-S.tm.t0)/1000);e.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")+(s>=600?"  10 minutes done":"")}},1000);
+let GD={mode:"hidden",cid:"",tok:"",exp:0,st:"off",t:0,fid:"",m:"",email:""},GDT=null,GDL=null;
+try{GD.cid=localStorage.getItem("upsc27_gcid")||"";GD.mode=localStorage.getItem("upsc27_gmode")||"hidden"}catch(e){}
+const gdTxt=()=>GD.st==="on"?(Date.now()>GD.exp?"Session ended. Tap Connect again.":"Drive saved "+new Date(GD.t).toTimeString().slice(0,5)):GD.st==="connecting"?"Connecting to Google":GD.st==="error"?"Drive problem: "+GD.m:GD.cid?"Not signed in to Google":"Not set up";
+function gdSet(st,m){GD.st=st;GD.m=m||"";GD.t=Date.now();const e=$("#gds");if(e)e.textContent=gdTxt()}
+function gdLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();return GDL=GDL||new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=res;s.onerror=()=>{GDL=null;rej({m:"Google script could not load. Use your own https copy of the app."})};document.head.appendChild(s)})}
+function gdAuth(){return gdLoad().then(()=>new Promise((res,rej)=>google.accounts.oauth2.initTokenClient({client_id:GD.cid,scope:"openid email "+(GD.mode==="visible"?"https://www.googleapis.com/auth/drive.file":"https://www.googleapis.com/auth/drive.appdata"),callback:r=>{if(r.error)return rej({m:r.error});GD.tok=r.access_token;GD.exp=Date.now()+(r.expires_in-60)*1000;res()},error_callback:e=>rej({m:(e&&e.type)||"sign-in window closed"})}).requestAccessToken()))}
+const gdF=(u,o={})=>fetch(u,{...o,headers:{...(o.headers||{}),Authorization:"Bearer "+GD.tok}}).then(r=>{if(!r.ok)throw{m:"HTTP "+r.status};return r});
+const gdFind=async()=>{const r=await(await gdF("https://www.googleapis.com/drive/v3/files?"+(GD.mode==="visible"?"":"spaces=appDataFolder&")+"fields=files(id)&q="+encodeURIComponent("name='upsc-command-centre.json'"+(GD.mode==="visible"?" and trashed=false":"")))).json();return r.files&&r.files[0]?r.files[0].id:""};
+async function gdPush(){if(!GD.tok||Date.now()>GD.exp){gdSet("on");return}try{const body=JSON.stringify({ts:CTS,state:S});if(!GD.fid)GD.fid=await gdFind();
+ if(GD.fid)await gdF("https://www.googleapis.com/upload/drive/v3/files/"+GD.fid+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body});
+ else{const b="upsc27bnd",r=await gdF("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(GD.mode==="visible"?{name:"upsc-command-centre.json"}:{name:"upsc-command-centre.json",parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--"});GD.fid=(await r.json()).id}
+ gdSet("on");GD.t=Date.now()}catch(e){gdSet("error",e.m||"unknown")}}
+const gdSched=()=>{if(GD.tok&&Date.now()<GD.exp){clearTimeout(GDT);GDT=setTimeout(gdPush,5000)}};
+function gdPrefs(v){const m=v("#gmode")||GD.mode;if(m!==GD.mode){GD.mode=m;GD.tok="";GD.fid="";GD.email=""}GD.cid=v("#gcid").trim()||GD.cid;try{localStorage.setItem("upsc27_gcid",GD.cid);localStorage.setItem("upsc27_gmode",GD.mode)}catch(e){}}
+async function gdConnect(){try{if(!GD.cid)throw{m:"Save your Client ID first"};if(location.protocol==="file:")throw{m:"Google blocks sign-in from a downloaded file. Open your https copy."};gdSet("connecting");await gdAuth();
+ try{GD.email=(await(await gdF("https://www.googleapis.com/oauth2/v3/userinfo")).json()).email||""}catch(e){}
+ GD.fid=await gdFind();
+ if(GD.fid){const d=await(await gdF("https://www.googleapis.com/drive/v3/files/"+GD.fid+"?alt=media")).json();if(d&&d.state&&d.state.subs&&(FRESH||(d.ts||0)>CTS)){try{localStorage.setItem(K+"_prev",localStorage.getItem(K)||"")}catch(e){}S=d.state;fix();LASTC=cstr();CTS=d.ts||0;try{localStorage.setItem(K+"_cts",CTS)}catch(e){}render();gdSet("on");return}}
+ await gdPush();if(V==="profile")render()}catch(e){gdSet("error",(e&&e.m)||"unknown")}}
+const GSM={
+"Polity":"Constitutional development and making; Preamble and salient features; Fundamental Rights; DPSP and Fundamental Duties; Amendment procedure and basic structure; Union and state executive; Parliament and state legislatures; Legislative procedure, privileges and committees; Judiciary and judicial review; Federalism and centre-state relations; Constitutional bodies; Statutory and quasi-judicial bodies; Representation of the People’s Act and elections; Panchayati Raj and local government; Emergency provisions; Comparison with other constitutions; Separation of powers and dispute redressal; Rights issues and public policy",
+"Modern History":"European advent and British conquest; Colonial economic policies and drain; Revolt of 1857; Socio-religious reform movements; Rise of nationalism and the Congress; Moderates, Extremists and Swadeshi; Gandhian movements; Revolutionary and Left movements; Constitutional developments 1858 to 1947; Communalism and Partition; Tribal and peasant movements; Press, education and women in the freedom struggle; Role of personalities; Post-independence consolidation and reorganisation",
+"Ancient and Medieval History":"Prehistoric cultures; Indus Valley civilisation; Vedic age; Mahajanapadas and Mauryas; Post-Mauryan period; Gupta age; Sangam age and southern kingdoms; Buddhism and Jainism; Delhi Sultanate; Mughal empire; Regional kingdoms and Vijayanagara; Bhakti and Sufi movements; Medieval economy and society; Temple and Indo-Islamic architecture; Literature and sources",
+"World History":"Industrial revolution; American and French revolutions; Russian revolution; Colonisation and imperialism; Decolonisation in Asia and Africa; World War I; World War II; Fascism and Nazism; Cold War; Redrawal of national boundaries; Communism, capitalism and socialism; Post-war West Asia and Africa; Globalisation after 1945",
+"Geography":"Geomorphology and landforms; Climatology and atmosphere; Oceanography; Biogeography and soils; Indian physiography and drainage; Indian climate and monsoon; Natural vegetation; Agriculture and cropping patterns; Minerals and energy resources; Industry location factors; Population and settlements; Urbanisation; Transport and trade; World regional geography; Earthquakes, tsunamis, volcanoes and cyclones; Climate change and geographical features; Map-based questions",
+"Economy":"National income and growth; Planning and NITI Aayog; Inflation; Money and banking; RBI and monetary policy; Fiscal policy, budget and taxation; Public finance and FRBM; External sector and balance of payments; WTO and trade; FDI, FPI and investment models; Financial and capital markets; MSP, PDS and subsidies; Land reforms and irrigation; Food processing and supply chain; Industry, MSMEs and industrial policy; Infrastructure; Poverty, employment and inclusive growth; Human development and social sector; Sustainable development; Economic reforms and liberalisation",
+"Environment":"Ecology basics and ecosystems; Biodiversity and hotspots; Protected areas and conservation; Species and IUCN lists; Environmental pollution; Climate change and global conventions; Renewable energy; Environmental laws and EIA; Forest and wildlife laws; Wetlands, mangroves and coral reefs; Sustainable development; Environmental degradation",
+"Science and Technology":"Space technology; Defence technology; IT, computers and AI; Robotics and nanotechnology; Biotechnology and genetics; Health and diseases; Nuclear and energy technology; Basic physics, chemistry and biology; Indigenisation and S and T policy; IPR and patents; Everyday science; Emerging technology (quantum, semiconductors, drones)",
+"Art and Culture":"Architecture; Sculpture and iconography; Painting; Dance, music and theatre; Literature and languages; Festivals, fairs and religions; Handicrafts; UNESCO heritage sites; Philosophy and religious ideas; Cultural institutions and GI tags",
+"Governance":"Government policies and interventions; Welfare schemes; Role of civil services; Citizen’s charter, transparency and accountability; E-governance; RTI; Lokpal and good governance; NGOs, SHGs and pressure groups; Development processes and the industry; Statutory and regulatory bodies; Health, education and human resources; Poverty and hunger",
+"International Relations":"India and neighbours; Regional groupings (SAARC, BIMSTEC, SCO, BRICS, Quad); Policies of developed and developing countries; Indian diaspora; International institutions (UN, WTO, IMF, World Bank); Bilateral relations (US, Russia, China, EU, Gulf); Act East and Neighbourhood First; Global events and strategic issues",
+"Society":"Salient features and diversity of Indian society; Role of women and women’s organisations; Population and associated issues; Poverty and developmental issues; Urbanisation problems and remedies; Effects of globalisation; Social empowerment; Communalism, regionalism and secularism; Caste, family and marriage; Youth and ageing; Migration",
+"Social Justice":"Welfare schemes for vulnerable sections; Mechanisms, laws and institutions; Health; Education; Human resources; Poverty and hunger; Women, children, elderly and disabled; SC, ST, OBC and minorities; Tribal rights; Transgender persons; Rights issues; Social sector initiatives",
+"Internal Security":"Organised crime and terrorism linkages; External state and non-state threats; Cyber security and cybercrime; Money laundering; Border area management; Left wing extremism; Terrorism; Security forces, agencies and mandates; Media, social media and communication networks; Insurgency in the North-East and J and K; Coastal and maritime security",
+"Disaster Management":"Hazards and vulnerability; Disaster management framework (Act 2005, NDMA, NDRF, SDMA); Floods, cyclones and droughts; Earthquakes, landslides and tsunamis; Urban disasters; Industrial and chemical disasters; Community-based disaster management; Sendai Framework; Preparedness, mitigation and response; Climate change and disasters",
+"Ethics":"Essence, determinants and consequences of ethics; Dimensions of ethics; Ethics in private and public relationships; Human values and lessons from leaders; Role of family, society and education; Attitude: content, structure and function; Moral and political attitudes; Social influence and persuasion; Aptitude and foundational values for civil service; Integrity, impartiality and objectivity; Empathy, tolerance and compassion; Emotional intelligence; Contributions of moral thinkers; Ethics in public administration; Laws, rules and conscience as sources of guidance; Accountability and ethical governance; Ethical issues in international relations; Corporate governance; Probity in governance and corruption; Case studies"};
+const ANT=`I|1.1|Meaning, scope and development of Anthropology|Foundations
+I|1.2|Relationships with other disciplines|Foundations
+I|1.3|Main branches of Anthropology|Foundations
+I|1.4|Human evolution: biological and cultural factors, theories of organic evolution, synthetic theory|Biological
+I|1.5|Primates: characteristics, taxonomy, adaptations, behaviour, fossil and living primates|Biological
+I|1.6|Phylogenetic status of hominids: Australopithecines to Homo sapiens|Biological
+I|1.7|The biological basis of life|Biological
+I|1.8|Prehistoric archaeology, dating methods and cultural evolution|Archaeological
+I|2.1|The nature of culture|Socio-cultural
+I|2.2|The nature of society|Socio-cultural
+I|2.3|Marriage|Socio-cultural
+I|2.4|Family|Socio-cultural
+I|2.5|Kinship|Socio-cultural
+I|3|Economic organisation|Socio-cultural
+I|4|Political organisation and social control|Socio-cultural
+I|5|Religion|Socio-cultural
+I|6a|Classical evolutionism (Tylor, Morgan, Frazer)|Socio-cultural
+I|6b|Historical particularism and diffusionism (Boas)|Socio-cultural
+I|6c|Functionalism and structural-functionalism (Malinowski, Radcliffe-Brown)|Socio-cultural
+I|6d|Structuralism (Levi-Strauss, Leach)|Socio-cultural
+I|6e|Culture and personality (Benedict, Mead, Linton, Kardiner)|Socio-cultural
+I|6f|Neo-evolutionism (Childe, White, Steward, Sahlins, Service)|Socio-cultural
+I|6g|Cultural materialism (Harris)|Socio-cultural
+I|6h|Symbolic and interpretive theories (Turner, Schneider, Geertz)|Socio-cultural
+I|6i|Cognitive theories (Tyler, Conklin)|Socio-cultural
+I|6j|Postmodernism in anthropology|Socio-cultural
+I|7|Culture, language and communication|Socio-cultural
+I|8|Research methods in Anthropology|Socio-cultural
+I|9.1|Human genetics: methods and application|Biological
+I|9.2|Mendelian genetics in man|Biological
+I|9.3|Genetic polymorphism and selection|Biological
+I|9.4|Chromosomes and chromosomal aberrations|Biological
+I|9.5|Race and racism|Biological
+I|9.6|Age, sex and population variation as genetic markers|Biological
+I|9.7|Ecological anthropology|Biological
+I|9.8|Epidemiological anthropology|Biological
+I|10|Human growth and development|Biological
+I|11.1|Menarche, menopause and fertility patterns|Biological
+I|11.2|Demographic theories|Biological
+I|11.3|Factors influencing fecundity, fertility, natality and mortality|Biological
+I|12|Applications of Anthropology|Biological
+II|1.1|Evolution of Indian culture and civilisation|Archaeological
+II|1.2|Palaeo-anthropological evidence from India (Siwaliks, Narmada)|Archaeological
+II|1.3|Ethno-archaeology in India|Archaeological
+II|2|Demographic profile of India|Indian society and tribes
+II|3.1|Traditional Indian social system|Indian society and tribes
+II|3.2|Caste system in India|Indian society and tribes
+II|3.3|Sacred complex and Nature-Man-Spirit complex|Indian society and tribes
+II|3.4|Impact of Buddhism, Jainism, Islam and Christianity on Indian society|Indian society and tribes
+II|4|Emergence and growth of anthropology in India|Indian society and tribes
+II|5.1|Indian village|Indian society and tribes
+II|5.2|Linguistic and religious minorities|Indian society and tribes
+II|5.3|Socio-cultural change: Sanskritisation, Westernisation, Modernisation|Indian society and tribes
+II|6.1|Tribal situation in India|Indian society and tribes
+II|6.2|Problems of tribal communities|Indian society and tribes
+II|6.3|Development projects, displacement and forest policy|Indian society and tribes
+II|7.1|Exploitation and deprivation of SC, ST and OBC; constitutional safeguards|Indian society and tribes
+II|7.2|Social change and contemporary tribal societies|Indian society and tribes
+II|7.3|Ethnicity, unrest, regionalism and pseudo-tribalism|Indian society and tribes
+II|8.1|Impact of religions on tribal societies|Indian society and tribes
+II|8.2|Tribe and nation state|Indian society and tribes
+II|9.1|Administration of tribal areas, policies, PTGs and NGOs|Indian society and tribes
+II|9.2|Role of anthropology in tribal and rural development|Indian society and tribes
+II|9.3|Anthropology and regionalism, communalism and ethnic movements|Indian society and tribes`;
+function importMT(txt,replace){const Rw=PARSE(txt).filter((r,j)=>!(j===0&&/subject/i.test(r[0]))&&r.length>=4),subs=new Set(Rw.map(r=>r[0])),seen=new Set();let n=0,rm=0;
+ if(replace){const st=new Set(Object.values(GSM).flatMap(x=>x.split(";").map(y=>y.trim().toLowerCase()))),b=S.mt.length;S.mt=S.mt.filter(x=>!(subs.has(x.s)&&st.has(x.n.toLowerCase())&&!x.pq&&!x.mq));rm=b-S.mt.length}
+ subs.forEach(sn=>{const s=S.subs.find(x=>x.n===sn);if(!s)return;const have={};S.mt.filter(x=>x.s===sn).forEach(x=>have[x.n.toLowerCase()]=x);const fresh=[];
+  Rw.filter(r=>r[0]===sn).forEach(r=>{const nm=(r[2]||"").trim(),k=nm.toLowerCase();if(!k)return;let o=have[k];if(!o){o={id:id(),s:sn,n:nm,p:0,m:0,rv:0};have[k]=o;fresh.push(o);n++}const sk=sn+"|"+k+"|"+r[1],q=+r[3]||0,yy=(r[4]||"").trim(),dup=seen.has(sk);if(r[1]==="P")o.pq=dup?(o.pq||0)+q:q;else{o.mq=dup?(o.mq||0)+q:q;o.yrs=dup?[...new Set(((o.yrs||"")+" "+yy).split(" ").filter(Boolean))].sort().join(" "):yy}seen.add(sk)});
+  const ex=S.mt.filter(x=>x.s===sn).length,tot=ex+fresh.length,kp=Math.round(tot*s.p/100),km=Math.round(tot*s.m/100);let i=ex;fresh.forEach(o=>{o.p=i<kp?1:0;o.m=i<km?1:0;i++;S.mt.push(o)});syncMt(sn)});
+ SEEDNOTE=n||rm?"Imported "+n+" micro-themes"+(rm?" and replaced "+rm+" starter ones":"")+". Question counts and years are shown on each one.":"Nothing imported. Check that the text is the micro-theme file."}
+function hyCard(){const w=x=>(x.p?0:(x.pq||0))+(x.m?0:(x.mq||0)),L=S.mt.filter(x=>w(x)>0).sort((a,b)=>w(b)-w(a)).slice(0,8);return L.length?`<div class="card"><h2>High-yield themes still to do</h2>${li(L.map(x=>[x.s+" \u00b7 "+x.n,w(x)+" Qs"]))}<p class="sub">Past questions on themes you have not marked done. Prelims counts while Prelims is open, Mains counts while Mains is open.</p></div>`:""}
+let SEEDNOTE="";
+function seedMt(){let n=0;S.subs.forEach(s=>{const L=(GSM[s.n]||"").split(";").map(x=>x.trim()).filter(Boolean);if(!L.length)return;const have=new Set(S.mt.filter(x=>x.s===s.n).map(x=>x.n.toLowerCase())),add=L.filter(x=>!have.has(x.toLowerCase())),tot=have.size+add.length,kp=Math.round(tot*s.p/100),km=Math.round(tot*s.m/100);let i=have.size;add.forEach(t=>{S.mt.push({id:id(),s:s.n,n:t,p:i<kp?1:0,m:i<km?1:0,rv:0});i++;n++});syncMt(s.n)});SEEDNOTE="Added "+n+" micro-topics. Subjects already marked done stay done."}
+function seedSyl(){let n=0;const have=new Set(S.syl.map(x=>x.p+"|"+x.c));ANT.split("\n").forEach(l=>{const[p,c,t,pt]=l.split("|").map(x=>x.trim());if(!p||have.has(p+"|"+c))return;const dn=(p==="I"&&c==="1.8")||(p==="II"&&(c==="1.1"||c==="1.3"));S.syl.push({id:id(),p,c,n:t,part:pt,rd:dn?1:0,nt:0,rv:0,aw:0,int:""});n++});syncSyl();SEEDNOTE="Added "+n+" syllabus topics. Archaeological topics you finished are marked Read."}
+const PRF={name:"",attempt:"2nd",opt:"Anthropology",hrs:6,stretch:8,rest:"Sunday",gs:28,csat:43.33,why:"",rhythm:"Morning: Optional. Afternoon: revision, tests, practice and PIB. Evening and night: GS."};
+let ACC={name:""};
+const pf=()=>Object.assign({},PRF,S.pf||{}),ini=()=>((pf().name||ACC.name||"?").trim()[0]||"?").toUpperCase();
+function profile(){if(GD.cid)gdLoad().catch(()=>{});const p=pf(),I=(k,l,t="text")=>`<label>${l}</label><input type="${t}" value="${esc(p[k])}" data-pf="${k}" style="width:100%">`,W=(a,b)=>`<div class="row sp t"><span>${a}</span><b>${b}</b></div>`;
+ return`<div class="card"><div class="row sp"><h2 style="margin:0">Profile</h2><button class="g" data-a="go" data-i="home">Back</button></div><div class="row" style="margin-top:10px"><div style="width:56px;height:56px;border-radius:50%;background:var(--bur);color:var(--card);font-size:1.6rem;display:flex;align-items:center;justify-content:center">${ini()}</div><div><b>${esc(p.name||ACC.name||"Add your name below")}</b><div class="sub">UPSC CSE 2027 \u00b7 ${esc(p.attempt)} attempt \u00b7 ${esc(p.opt)}</div></div></div></div>
+ <div class="card"><h2>About me</h2>${I("name","Display name")}${I("attempt","Attempt")}${I("opt","Optional subject")}${I("rest","Weekly rest day")}<div class="grid"><div>${I("gs","Last Prelims GS (of 200)","number")}</div><div>${I("csat","Last CSAT (of 200)","number")}</div></div></div>
+ <div class="card"><h2>My study rhythm</h2><div class="grid"><div>${I("hrs","Daily target (hours)","number")}</div><div>${I("stretch","Stretch day (hours)","number")}</div></div><label>Daily rhythm</label><textarea data-pf="rhythm">${esc(p.rhythm)}</textarea></div>
+ <div class="card"><h2>Why I am doing this</h2><p class="sub">Shown to you on low-energy days.</p><textarea data-pf="why">${esc(p.why)}</textarea></div>
+ <div class="card"><h2>Account and storage</h2>${W("Claude account",ACC.name?esc(ACC.name):"Not signed in")}${W("Cloud sync",cloudTxt()||"Not connected")}${W("This device",(SOK.ls?"Saved":"Problem")+(SOK.idb?" + backup copy":""))}${W("Backup last copied",S.lb||"never")}${W("Drive sync",`<span id="ass2">${asTxt()||"Not set up"}</span>`)}<p class="sub">Cloud sync saves automatically on any device where you open the app from its claude.ai link and sign in. Google Drive sync below needs your own https copy of the app.</p><div class="row"><button data-a="sync">Sync now</button><button class="g" data-a="go" data-i="more">Backup and restore</button></div></div>
+ <div class="card"><h2>Drive sync without signing in</h2><p class="sub">Recommended. After a one-time setup there is no Google or Claude sign-in, ever. It uses a small script in your own Google account that keeps one file in your Drive. Works from your own https copy, not inside claude.ai. Setup steps are in the chat.</p><label>Web app URL</label><input id="asu" value="${esc(AS.url)}" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%"><label>Secret</label><input id="ask" type="password" value="${esc(AS.k)}" style="width:100%"><div class="row"><button data-a="assave">Save and sync</button><span id="ass" class="sub">${asTxt()||"Not set up"}</span></div></div>`}
+let AS={url:"",k:"",ready:false,st:"off",t:0,m:""},AST=null;
+try{const z=JSON.parse(localStorage.getItem("upsc27_as")||"{}");AS.url=z.url||"";AS.k=z.k||""}catch(e){}
+const asTxt=()=>!AS.url?"":AS.st==="on"?"Drive saved "+new Date(AS.t).toTimeString().slice(0,5):AS.st==="connecting"?"Connecting to Drive":AS.st==="error"?"Drive problem: "+AS.m:"",hdrTxt=()=>[cloudTxt(),asTxt()].filter(Boolean).join(" \u00b7 ");
+function asSet(st,m){AS.st=st;AS.m=m||"";AS.t=Date.now();const a=$("#cs"),b=$("#ass"),t=hdrTxt();if(a)a.textContent=t?" \u00b7 "+t:"";if(b)b.textContent=asTxt()||"Not set up"}
+async function asCall(o){const r=await fetch(AS.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:AS.k},o))});if(!r.ok)throw{m:"HTTP "+r.status};const j=await r.json();if(j&&j.error)throw{m:j.error==="denied"?"wrong secret":j.error};return j}
+async function asPush(){if(!AS.ready)return;try{await asCall({a:"put",ts:CTS,state:S});asSet("on")}catch(e){asSet("error",(e&&e.m)||"cannot reach the script")}}
+const asSched=()=>{if(AS.ready){clearTimeout(AST);AST=setTimeout(asPush,5000)}};
+async function asInit(){if(!AS.url||!AS.k)return;try{asSet("connecting");const r=await asCall({a:"get"}),st=r&&r.state;
+ if(st&&st.subs&&(FRESH||(r.ts||0)>CTS)){try{localStorage.setItem(K+"_prev",localStorage.getItem(K)||"")}catch(e){}S=st;fix();LASTC=cstr();CTS=r.ts||0;try{localStorage.setItem(K+"_cts",CTS)}catch(e){}AS.ready=true;render();asSet("on");return}
+ AS.ready=true;if(!st||(r.ts||0)<CTS)await asPush();else asSet("on")}catch(e){asSet("error",(e&&e.m)||"cannot reach the script")}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AS.ready&&CTRACK)asInit()});
+const QUEUE=["Governance","Modern History","Ancient and Medieval History","Geography","Economy","Science and Technology","Art and Culture","International Relations","Society","Social Justice","Internal Security","Ethics"],RS=["Low energy","Ran out of time","Harder than expected","Unexpected work","Unwell","Distracted"],BO={M:0,A:1,E:2},BL={M:"Morning",A:"Afternoon",E:"Evening"};
+let OPENR="",PLD="";
+const PL=()=>{S.pl=S.pl||{};S.pl.cur=S.pl.cur||"Governance";S.pl.cap=S.pl.cap||{};S.pl.rs=S.pl.rs||[];S.pl.gen=S.pl.gen||{};return S.pl};
+const dow=d=>new Date(d+"T00:00:00").getDay(),dayIx=d=>Math.floor(new Date(d+"T00:00:00")/864e5),isRest=d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][dow(d)]===pf().rest;
+const bud=d=>Math.round((+pf().hrs||6)*60*(PL().cap[d]||1)*(isRest(d)?.5:1)),phIx=d=>{let i=0;PH.forEach((p,j)=>{if(d>=p[0])i=j});return i};
+function applyRef(x,on){const r=x.ref;if(!r)return;if(r.t==="mt"){const m=S.mt.find(y=>y.id===r.id);if(m){m[x.kind==="P"?"p":"m"]=on?1:0;syncMt(m.s)}}else if(r.t==="syl"){const m=S.syl.find(y=>y.id===r.id);if(m){m.rd=on?1:0;m.nt=on?1:0;syncSyl()}}else if(r.t==="rev"&&on&&!x.applied){const v=S.revs.find(y=>y.id===r.id),t=T();if(v){S.rlog.push({d:t,ok:v.due>=t});if(v.st<3){v.st++;v.due=add(t,S.iv[v.st])}else v.done=true}x.applied=1}}
+function dist(list,from){const placed=[],cnt=d=>S.tasks.filter(y=>y.date===d&&!y.done&&!y.low&&(!list.includes(y)||placed.includes(y))),sum=a=>a.reduce((s,y)=>s+y.plan,0);list.sort((a,b)=>a.pri-b.pri||(a.date<b.date?-1:1));
+ for(const x of list){x.carried=(x.carried||0)+1;if(x.carried>=2&&x.plan>30){x.plan=30;if(!/^Start small/.test(x.obj))x.obj="Start small: "+x.obj}let ok=false;
+  for(let k=0;k<14&&!ok;k++){const d=add(from,k),all=cnt(d),cr=all.filter(y=>y.carried);if(!isRest(d)&&cr.length<2&&sum(cr)+x.plan<=bud(d)*.4+1&&bud(d)-sum(all)>=x.plan){x.date=d;placed.push(x);ok=true}}
+  if(!ok){x.date=add(from,13);placed.push(x)}}}
+function rollover(t){const old=S.tasks.filter(x=>x.date<t&&!x.done&&!x.low),core=old.filter(x=>!(x.auto&&(x.soft||(x.ref&&x.ref.t==="rev"))));S.tasks=S.tasks.filter(x=>!old.includes(x)||core.includes(x));if(core.length)dist(core,t)}
+function advanceCur(){const p=PL();for(let g=0;g<12;g++){const a=S.mt.filter(x=>x.s===p.cur),s=S.subs.find(x=>x.n===p.cur);if(!((a.length&&a.filter(x=>x.mq||!x.pq).every(x=>x.m))||(s&&s.m>=100)))break;p.cur=QUEUE[(QUEUE.indexOf(p.cur)+1)%QUEUE.length]}}
+const nextMT=(sub,k,ex)=>S.mt.filter(x=>x.s===sub&&!x[k==="P"?"p":"m"]&&!ex.has(x.id)&&(k==="P"?(x.pq||!x.mq):(x.mq||!x.pq))).sort((a,b)=>k==="P"?(b.pq||0)-(a.pq||0):((b.mq||0)-(a.mq||0))||((b.pq||0)-(a.pq||0)));
+function genDay(d){const p=PL(),B=bud(d),rest=isRest(d),ex=new Set(S.tasks.filter(x=>!x.done&&x.ref&&x.ref.t!=="rev").map(x=>x.ref.id)),L=[],mk=o=>L.push(Object.assign({id:id(),date:d,act:0,done:false,note:"",auto:1},o)),w=dow(d),n=B>=420?3:B>=300?2:1,cur=p.cur;
+ const rem=B-S.tasks.filter(x=>x.date===d&&!x.done&&!x.low).reduce((a,x)=>a+x.plan,0);
+ if(!rest){if(!S.syl.length)mk({sub:"Setup",topic:"Load the Anthropology syllabus",obj:"Anthro tab, Syllabus, Load the official syllabus. Then I can plan topics.",kind:"M",plan:5,pri:1,blk:"M"});
+  else S.syl.filter(x=>!x.rd&&!ex.has(x.id)).sort((a,b)=>{const u=x=>((ANU[x.p]||[])[(parseInt(x.c)||1)-1]||[0,0,0])[2];return u(b)-u(a)||(a.p+a.c<b.p+b.c?-1:1)}).slice(0,n).forEach(x=>mk({sub:"Anthropology Paper "+x.p,topic:x.c+" "+x.n,obj:"Read and make notes. Add one thinker or example to the Bank.",kind:"M",plan:45,pri:1,blk:"M",ref:{t:"syl",id:x.id}}))}
+ S.revs.filter(r=>!r.done&&r.due<=d).sort((a,b)=>a.due<b.due?-1:1).slice(0,rest?1:2).forEach(r=>mk({sub:"Revision",topic:r.s+" \u00b7 "+r.t,obj:ST[r.st]+" revision. Skim, then recall without looking.",kind:"M",plan:30,pri:1,blk:"A",ref:{t:"rev",id:r.id}}));
+ mk({sub:"Current Affairs",topic:"PIB notes",obj:"Today\u2019s PIB plus one chunk of the older month.",kind:"P",plan:rest?20:30,pri:2,blk:"A",soft:1});
+ mk({sub:"Practice",topic:"PYQ MCQs",obj:"Solve 10 PYQs from the subject you studied last.",kind:"P",plan:20,pri:2,blk:"A",soft:1});
+ if(!rest){if([1,3,5].includes(w))mk({sub:"Answer Writing",topic:cur+" Mains",obj:"One timed answer, 15 marks in 11 minutes. Add one example to the Bank.",kind:"M",plan:25,pri:2,blk:"A",soft:1});
+  if([2,4,6].includes(w)){const b=S.mocks.some(m=>m.type==="CSAT");mk({sub:"CSAT",topic:b?"CSAT practice":"Baseline CSAT test",obj:b?"One passage set and 10 maths or reasoning questions.":"40 questions timed (60 min). Log it in Practice, Mocks.",kind:"P",plan:b?30:60,pri:b?2:1,blk:"A",soft:1})}
+  if(w===6)mk({sub:"Review",topic:"Weekly review",obj:"Open Week in review. Write one change for next week.",kind:"M",plan:20,pri:3,blk:"E",soft:1});
+  const i=phIx(d),k=dayIx(d),useP=i>=3||(i===2&&k%2===0)||(i<=1&&k%3===2),ps=S.subs.filter(s=>s.g==="GS"&&s.m>=60&&s.p<100);
+  if(useP&&ps.length){const s=ps[k%ps.length];const it=nextMT(s.n,"P",ex).slice(0,n);if(it.length)it.forEach(m=>mk({sub:s.n,topic:m.n,obj:"Prelims layer: read it, then solve its "+(m.pq||"past")+" PYQs.",kind:"P",plan:45,pri:1,blk:"E",ref:{t:"mt",id:m.id}}));else mk({sub:s.n,topic:"Prelims layer",obj:"Import micro-themes in Subjects so I can pick exact topics.",kind:"P",plan:45,pri:1,blk:"E"})}
+  else{const it=nextMT(cur,"M",ex).slice(0,n);if(it.length)it.forEach(m=>mk({sub:cur,topic:m.n,obj:"Mains: read, make notes, add one example. Then try one PYQ ("+(m.mq||0)+" asked).",kind:"M",plan:45,pri:1,blk:"E",ref:{t:"mt",id:m.id}}));else for(let j=0;j<n;j++)mk({sub:cur,topic:"Next syllabus theme",obj:"Study the next theme of "+cur+" (Mains). Import micro-themes in Subjects for exact topics.",kind:"M",plan:45,pri:1,blk:"E"})}}
+ const tot=()=>L.reduce((a,x)=>a+x.plan,0),drop=f=>{for(let i=L.length-1;i>=0&&tot()>rem;i--)if(f(L[i]))L.splice(i,1)},core=(x,b)=>x.blk===b&&x.ref&&x.ref.t!=="rev";
+ drop(x=>x.pri===3);drop(x=>x.pri===2&&x.soft);["E","M"].forEach(b=>{for(let i=L.length-1;i>=0&&tot()>rem;i--)if(core(L[i],b)&&L.filter(y=>core(y,b)).length>1)L.splice(i,1)});
+ drop(x=>x.ref&&x.ref.t==="rev"&&L.filter(y=>y.ref&&y.ref.t==="rev").length>1);L.forEach(x=>{if(tot()>rem&&x.ref&&x.plan>30)x.plan=30});
+ S.tasks.push(...L);p.gen[d]=1}
+function autoPlan(){try{const t=T();PLD=t;PL();rollover(t);advanceCur();if(!S.pl.gen[t])genDay(t)}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CTRACK&&PLD&&PLD!==T()){autoPlan();render()}});
+const reasons=x=>`<div class="card"><p class="sub">What got in the way? It moves to a lighter day on its own.</p><div class="row">${RS.map(r=>`<button class="g" data-a="why" data-i="${x.id}" data-r="${r}">${r}</button>`).join("")}</div></div>`;
+function planHead(){const p=PL(),t=T(),car=S.tasks.filter(x=>x.carried&&!x.done&&x.date>=t).length,up=[1,2,3,4,5,6].map(k=>{const d=add(t,k),a=S.tasks.filter(x=>x.date===d&&!x.done&&!x.low);return a.length?`<div class="row sp"><span>${d}</span><span class="sub">${a.length} task${a.length>1?"s":""} \u00b7 ${a.reduce((s,x)=>s+x.plan,0)} min</span></div>`:""}).join("");
+ return`<div class="card"><h2>Today\u2019s plan</h2><p class="sub">Built from your progress, the phase and your target of ${pf().hrs} h a day. If you can\u2019t do something, tap Can\u2019t do and pick a reason. It moves forward on its own, at most two carried tasks a day.</p><div class="row"><label>Current GS subject <select data-pl="cur">${O(QUEUE,p.cur)}</select></label><button class="g" data-a="rebuild">Rebuild today</button></div>${car?`<p class="sub">${car} carried task${car>1?"s are":" is"} spread over the coming days.</p>`:""}${up?`<h2 style="margin-top:10px">Coming days</h2>${up}`:""}<details><summary class="sub">Update what I have finished in ${esc(p.cur)}</summary>${micro(S.subs.find(s=>s.n===p.cur)||{n:p.cur,g:"GS"})}</details></div>`}
+const VIEWS={profile,home,plan,rev,subj,practice,anth,stats,review,more},NAV=[["home","Home"],["plan","Plan"],["rev","Revise"],["subj","Subjects"],["practice","Practice"],["anth","Anthro"],["stats","Stats"]];
+function render(){$("#app").innerHTML=`<div class="row sp"><h1>UPSC 2027 Command Centre</h1><span class="row"><button class="g" id="av" data-a="go" data-i="profile" title="Profile">${ini()}</button><button class="g" data-a="go" data-i="more">More</button></span></div><div class="sub">${(pf().name||ACC.name)?esc(pf().name||ACC.name)+" \u00b7 ":""}Execution over hours.<span id="cs">${hdrTxt()?" \u00b7 "+hdrTxt():""}</span></div>`+VIEWS[V]();$("#nav").innerHTML=NAV.map(([k,l])=>`<button class="${k===V?"on":""}" data-a="go" data-i="${k}">${l}</button>`).join("");save()}
+function csvOf(k){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,rows=k==="s"?[["subject","group","prelims","mains","pyq","notes","revisions","confidence"],...S.subs.map(s=>[s.n,s.g,s.p,s.m,s.q,s.nt,s.rv,s.c])]:k==="t"?[["date","subject","topic","objective","type","planned","actual","done","priority","note"],...S.tasks.map(x=>[x.date,x.sub,x.topic,x.obj,x.kind,x.plan,x.act,x.done,x.pri,x.note])]:[["subject","topic","stage","due","done"],...S.revs.map(r=>[r.s,r.t,ST[r.st],r.due,r.done])];return rows.map(r=>r.map(q).join(",")).join("\n")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,i=b.dataset.i,t=T(),v=x=>($(x)||{}).value;
+ if(a==="go"){V=i;render();return}if(pr(a,i)||pr2(a,i,b))return;
+ if(a==="tg"){const x=S.tasks.find(y=>y.id===i);x.done=!x.done;if(x.done&&!x.act)x.act=x.plan;applyRef(x,x.done)}
+ if(a==="mv")S.tasks.find(y=>y.id===i).date=add(t,1);
+ if(a==="mvall")S.tasks.forEach(x=>{if(x.date===t&&!x.done&&!x.low)x.date=add(t,1)});
+ if(a==="dt")S.tasks=S.tasks.filter(y=>y.id!==i);
+ if(a==="low"){S.low=!S.low;if(S.low&&!S.tasks.some(x=>x.low&&x.date===t))LOW.forEach(([s,tp,o,m])=>S.tasks.push({id:id(),date:t,sub:s,topic:tp,obj:o,kind:"P",plan:m,act:0,done:false,pri:1,note:"",low:true}))}
+ if(a==="addt"){if(!v("#pt").trim()){$("#pt").focus();return}S.tasks.push({id:id(),date:t,sub:v("#ps"),topic:v("#pt").trim(),obj:v("#po").trim(),kind:v("#pk"),plan:+v("#pm")||30,act:0,done:false,pri:+v("#pp"),note:""})}
+ if(a==="addr"){const d=v("#rdt")||t;S.revs.push({id:id(),s:v("#rs"),t:v("#rt").trim()||"Full subject",st:0,due:add(d,S.iv[0]),done:false})}
+ if(a==="rd"){const r=S.revs.find(y=>y.id===i);S.rlog.push({d:t,ok:r.due>=t});if(r.st<3){r.st++;r.due=add(t,S.iv[r.st])}else r.done=true}
+ if(a==="rx")S.revs=S.revs.filter(y=>y.id!==i);
+ if(a==="cp"){S.lb=T();save();$("#bk").select();try{navigator.clipboard.writeText($("#bk").value)}catch(x){}return}
+ if(a==="rst"){try{const o=JSON.parse(v("#rs2"));if(!o.subs||!o.tasks)throw 0;S=o;["pyq","mocks","ans","syl","th","cs","dg","mt","ex"].forEach(k=>S[k]=S[k]||[]);render();return}catch(x){$("#msg").textContent="That text is not a valid backup.";return}}
+ if(a==="csv"){$("#csv").value=csvOf(b.dataset.k);$("#csv").select();return}
+ if(a==="theme"){const d=document.documentElement,dark=getComputedStyle(d).colorScheme==="dark";d.dataset.theme=dark?"light":"dark";return}
+ if(a==="reset"){if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Tap again to erase everything";return}S=seed()}
+ render()});
+document.addEventListener("change",e=>{if(e.target.dataset.pl){PL()[e.target.dataset.pl]=e.target.value;render();return}if(e.target.id==="pqf"){Promise.all([...e.target.files].map(f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsText(f)}))).then(a=>{const t=$("#pcsv");if(t)t.value=a.join("\n")});return}if(e.target.id==="mtf"){const f=e.target.files[0];if(f){const r=new FileReader();r.onload=()=>{const t=$("#mtt");if(t)t.value=r.result};r.readAsText(f)}return}if(e.target.dataset.pf){S.pf=S.pf||{};S.pf[e.target.dataset.pf]=e.target.type==="number"?(+e.target.value||0):e.target.value;render();return}if(e.target.dataset.wk){S.rn=S.rn||{};S.rn[e.target.dataset.wk]=e.target.value;save();return}if(e.target.dataset.flt){PF[e.target.dataset.flt]=e.target.value;render();return}const c=e.target.dataset.c;if(c){const o=S[c].find(x=>x.id===e.target.dataset.t);if(o){o[e.target.dataset.f]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(c==="mt")syncMt(o.s);if(c==="syl")syncSyl()}render();return}const f=e.target.dataset.f;if(!f)return;let v=e.target.value;const n=e.target.type==="number"||e.target.type==="range";if(n)v=Math.max(0,+v||0);
+ if(e.target.dataset.t&&f==="iv")S.iv[+e.target.dataset.t]=Math.max(1,v);
+ else if(e.target.dataset.t)S.tasks.find(x=>x.id===e.target.dataset.t)[f]=v;
+ else if(e.target.dataset.s)S.subs[+e.target.dataset.s][f]=v;else S[f]=v;render()});
+document.addEventListener("toggle",e=>{if(e.target.dataset&&e.target.dataset.o)OPEN[e.target.dataset.o]=e.target.open},true);
+load();try{CTS=+localStorage.getItem(K+"_cts")||(FRESH?0:S.ts||0)}catch(e){}render();remind();boot().then(()=>{LASTC=cstr();CTRACK=true;return cloudInit()}).then(asInit).then(()=>{autoPlan();render()});
+</script>
+</body>
+</html>
